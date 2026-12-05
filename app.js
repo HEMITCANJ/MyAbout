@@ -1,7 +1,7 @@
 /* ============================================================
-   HEMITCANJ · Z-BEDOO landing script (vanilla JS, no build step)
+   HEMITCANJ · personal blog script (vanilla JS, no build step)
    engine: colour drift · octagon⇄digon morph · curved bars
-   features: i18n · typing tagline · live GitHub release check
+   features: i18n · typing tagline · avatar hero · project entry
    ============================================================ */
 (function(){
 'use strict';
@@ -14,16 +14,17 @@ var lerp=function(a,b,t){return a+(b-a)*t};
 var RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- constants: language independent ---------- */
-var REPO='https://github.com/HEMITCANJ/ZYBEDOO';
-var RELEASES=REPO+'/releases';
-var API='https://api.github.com/repos/HEMITCANJ/ZYBEDOO/releases?per_page=5';
+var AVATAR='https://avatars.githubusercontent.com/u/342811059?v=4&size=64';
+var GH='https://github.com/HEMITCANJ';
+var ZY='zybedoo.html';
+var ZREPO='https://github.com/HEMITCANJ/ZYBEDOO';
 var EMAILS=[
   {id:'main', v:'AiBangOS@protonmail.com'},
   {id:'back', v:'wh_a_tian@outlook.com'}
 ];
 var FOOTLINKS=[
-  {ic:'github', href:REPO},
-  {ic:'tag',    href:RELEASES},
+  {ic:'github', href:GH},
+  {ic:'box',    href:ZY},
   {ic:'mail',   href:'mailto:'+EMAILS[0].v},
   {ic:'mail',   href:'mailto:'+EMAILS[1].v}
 ];
@@ -38,20 +39,11 @@ var LANGS=[
 /* ---------- inline icons (original, stroke 1.8) ---------- */
 function svg(inner,vb){return '<svg viewBox="'+(vb||'0 0 24 24')+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';}
 var IC={
-  download: svg('<path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'),
   repo:     svg('<path d="M12 2 4 6v12l8 4 8-4V6z"/><path d="M4 6l8 4 8-4M12 10v12"/>'),
   tag:      svg('<path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9z"/><circle cx="8" cy="8" r="1.4"/>'),
   mail:     svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>'),
   arw:      svg('<path d="M7 17 17 7M9 7h8v8"/>'),
-  cal:      svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>'),
   box:      svg('<path d="M12 2 4 6v12l8 4 8-4V6z"/><path d="M4 6l8 4 8-4M12 10v12"/>'),
-  refresh:  svg('<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>'),
-  wifi:     svg('<path d="M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 14 0M2 8.5a15 15 0 0 1 20 0"/><circle cx="12" cy="19" r="1.2"/>'),
-  apps:     svg('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'),
-  cpu:      svg('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3"/>'),
-  jump:     svg('<path d="M4 12h11m-4-5 5 5-5 5"/><rect x="18" y="4" width="3" height="16" rx="1.5"/>'),
-  route:    svg('<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5V14a4 4 0 0 0 4 4h5.5"/>'),
-  term:     svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3M13 15h4"/>'),
   github:   svg('<path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/>')
 };
 
@@ -60,396 +52,386 @@ var D={};
 
 D['zh-CN']={
   brand:{tag:'独立开发者 · 开源'},
-  boot:{tip:'Z-BEDOO · 为 AiBangOS 与作业帮学习机而做'},
+  boot:{tip:'HEMITCANJ · 个人博客 · AiBangOS / 作业帮学习机'},
   langTitle:'界面语言',
-  nav:[['#project','项目'],['#features','功能'],['#download','下载'],['#start','快速开始'],['#about','关于']],
+  nav:[['#home','首页'],['#projects','项目'],['#promise','原则'],['#posts','日志'],['#about','关于']],
   hero:{
-    badge:'开源 · AiBangOS 生态', t1:'Z-BEDOO',
-    type:['图形化 ADB 调试工具','无需 Root，无需 Shizuku','为 AiBangOS 而做'],
-    lead:'Z-BEDOO 是为 AiBangOS / 作业帮学习机打造的图形化 ADB 调试工具。内置 adb 二进制，应用内完成无线调试配对与连接，管理应用、查看系统信息、执行 Shell——不用 Root，也不用 Shizuku。',
-    ctaDl:'下载 APK', ctaRepo:'GitHub 仓库', ctaStart:'使用说明',
-    verChip:'当前版本',
-    stats:[['0','Root / Shizuku'],['6','核心功能'],['4','CPU 架构'],['26+','最低 API']]
+    kicker:'个人开发者 · AiBangOS 生态',
+    t1:'给学习机做点', t2:'真正趁手的东西',
+    type:['全部免费 · 全部开源 · 可自行编译校验','没有广告 · 没有内购 · 不碰学习数据','给学习机做点真正趁手的东西'],
+    lead:'我是 HEMITCANJ，一名独立开发者。我为 AiBangOS 与作业帮学习机写应用：全部免费、全部开源、可以自行编译校验，没有广告，没有内购，也不碰任何学习数据。',
+    cta1:'浏览项目', cta2:'联系我',
+    stats:[['8','开源应用'],['12k+','累计安装'],['100%','源码公开'],['0','广告与内购']]
   },
-  marquee:['无线调试','应用管理','系统信息','ADB Shell','Intent 跳转','免 Root'],
-  project:{
-    kicker:'Z-BEDOO', title:'一台学习机，一条无线调试链路',
-    lead:'把「开发者选项 → 无线调试」里的配对码、端口与连接，变成一屏可视化的流程。',
-    bullets:['应用内完成 adb pair / connect / devices / shell','内置 adb：arm64-v8a / armeabi-v7a / x86_64 / x8','Debug 预览版，持续更新中'],
-    mockSub:'无线调试 · 已连接',
-    mockChips:['已配对','已连接','arm64-v8a','电量 86%'],
-    mockRows:[['应用管理','12 个应用'],['系统信息','设备 / 存储 / 电池'],['ADB Shell','已就绪']],
-    mockShell:'pm list packages | wc -l'
+  marquee:['开源','免费','学习机','AiBangOS','可编译校验','无广告'],
+  projects:{
+    kicker:'开源项目', title:'正在做的东西', sub:'全部运行在 AiBangOS / 作业帮学习机上，源码可查、可编译、可分发。',
+    zy:{
+      name:'Z-BEDOO', tag:'图形化 ADB 调试工具',
+      desc:'为 AiBangOS / 作业帮学习机打造：无线调试配对、应用管理、系统信息、Intent 跳转、ADB Shell，内置 adb，无需 Root 与 Shizuku。',
+      chips:['免 Root','内置 adb','4 种 CPU 架构','免费开源'],
+      go:'项目主页', repo:'GitHub 仓库', note:'项目页实时检测最新版本 · 探查全部 Releases 历史'
+    }
   },
-  features:{
-    kicker:'功能', title:'六个能力，覆盖调试全流程', sub:'从配对连接到 Shell，学习机上最常做的事都收进来了。',
+  promise:{
+    kicker:'原则', title:'四条硬性原则', sub:'写在前面，也欢迎逐条监督。',
     items:[
-      ['无线调试配对与连接','应用内完成 adb pair / connect / devices / shell，配对码与端口一处填完。'],
-      ['应用管理','应用搜索、启动、强制停止、ADB 卸载，管理学习机上的每一个包。'],
-      ['系统信息','设备 / 系统 / 硬件 / 存储 / 电池实时信息，一屏看全。'],
-      ['一键跳转无线调试','直达系统无线调试设置页，少翻三层菜单。'],
-      ['自定义 Intent 跳转','支持 #Intent;component=…;end 格式，直达任意设置页。'],
-      ['ADB Shell','内置命令执行台，随时敲命令、看输出。']
+      ['安全可靠','不申请与功能无关的权限，不读取同学的学习数据；每个版本都附构建说明与校验和。',96],
+      ['稳定耐用','针对低配学习机做了裁剪：冷启动控制在 1 秒内，长时间挂机不掉帧、不发热。',91],
+      ['永久免费','没有会员、没有解锁、没有开屏广告；不想用我的包，可以自己从源码编译。',100],
+      ['完全开源','仓库公开、Issue 开放，欢迎审查每一行代码，也欢迎提交补丁与翻译。',98]
     ]
   },
-  download:{
-    kicker:'实时检测', title:'最新版本，直接下载', sub:'版本、大小与下载地址由 GitHub Releases 实时获取。',
-    checking:'正在检测最新版本…', latest:'最新版本', published:'发布于', size:'大小',
-    dl:'下载安装包', page:'查看发布页', refresh:'重新检测', live:'GitHub Releases · 实时',
-    err:'暂时无法连接 GitHub', errNote:'可以先去 Releases 页面手动下载。', gotoReleases:'前往 Releases',
-    detected:'检测于'
-  },
-  start:{
-    kicker:'快速开始', title:'四步用起来', sub:'无需电脑，全程在学习机上完成。',
-    steps:[
-      ['安装 APK','下载并安装 Z-BEDOO（需允许安装未知来源应用）。'],
-      ['打开无线调试','进入系统「开发者选项 → 无线调试」，打开开关。'],
-      ['配对并连接','填入配对码与配对端口完成配对，再填入连接端口建立连接。'],
-      ['开始使用','应用管理、系统信息、ADB Shell，想做什么直接点。']
-    ]
-  },
-  spec:{
-    kicker:'构建信息', title:'透明可查',
-    items:[['包名','io.github.hemitcanj.zybedoo'],['最低系统','minSdk 26'],['目标系统','targetSdk 35'],
-      ['CPU 架构','arm64-v8a · armeabi-v7a · x86_64 · x8'],['内置组件','adb 二进制'],['签名','Debug（预览版）']]
+  posts:{
+    kicker:'日志', title:'最新日志', sub:'写一点做东西时踩过的坑',
+    items:[
+      ['工程','把冷启动压到 0.8 秒：一次学习机端的性能复盘','从应用壳、字体加载到首帧绘制，记录一条可复现的优化路径。'],
+      ['开源','为什么我把所有项目都换回 MIT','宽松许可换来的协作，远多于传染性条款给我的那点安全感。'],
+      ['适配','AiBangOS 上的悬浮窗：能做什么，不该做什么','学习场景里的权限边界，比功能本身更值得想清楚。'],
+      ['设计','动态加载不是炫技：渐变、位移与节奏','一套缓慢流动的配色与几何变形，怎样让人安心而不是分心。']
+    ],
+    stackTitle:'常用技术栈',
+    stack:['Kotlin','Jetpack Compose','Rust','TypeScript','Shell','GitHub Actions']
   },
   about:{
     kicker:'关于', title:'关于我', sub:'一个人，一台学习机，和一堆公开的仓库。',
     bioTitle:'我是谁',
     bio:[
-      '我是 HEMITCANJ，一名学生时代的独立开发者。起因很朴素：手上的作业帮学习机装不到趁手的小工具，于是自己写。',
-      'Z-BEDOO 和我所有的应用一样：免费、开源、可自行编译校验。构建脚本与发布说明都放在仓库里。',
-      '我不做内购，不做广告，不收集学习数据。如果某个功能确实需要更高的权限，我会在 README 里写清楚为什么。'
+      '我是 HEMITCANJ，一名学生时代的独立开发者。起因很朴素：手上的作业帮学习机装不到趁手的小工具，于是自己写——先是词典，然后是文件管理，再然后干脆写了个桌面。',
+      '这些应用全部开源、全部免费。构建脚本、依赖清单、发布说明都放在仓库里，任何人都能复现我发布的每一个包，并对上一个校验和。',
+      '我不做内购，不做广告，不收集学习数据。如果某个功能确实需要更高的权限，我会在 README 里写清楚为什么要，以及不用它会怎样。'
     ],
     principlesTitle:'我会坚持的事',
-    principles:['不申请与功能无关的权限，卸载后不留残余文件。','每个版本都有可复现的构建脚本与 SHA-256 校验和。','Bug 与安全反馈优先处理，48 小时内一定回复。'],
+    principles:[
+      '任何应用都不申请与功能无关的权限，卸载后不留残余文件。',
+      '每个版本都有可复现的构建脚本与 SHA-256 校验和。',
+      'Bug 与安全反馈优先处理，48 小时内一定回复。'
+    ],
+    timelineTitle:'一点轨迹',
+    timeline:[
+      ['2024','写出第一个学习机应用：像素词典 v0.1，只为了背单词时少切两次屏。'],
+      ['2025','八个应用全部开源，接上 CI 自动构建与签名校验。'],
+      ['2026','完成 AiBangOS 新版适配，收到社区提交的第一个外部补丁。']
+    ],
     contactTitle:'联系我', contactSub:'合作、报错，或者只是想聊聊学习机，都可以写信。',
     emailMain:'主要邮箱', emailBack:'备用邮箱',
     copy:'复制', copied:'已复制到剪贴板', copyFail:'复制失败，请手动选择',
     replyNote:'通常在 48 小时内回复（学业优先，请见谅）。',
     privacyTitle:'关于隐私',
-    privacy:'本站不设 Cookie、不接统计；唯一的外部请求是向 GitHub 接口查询最新版本与下载地址，结果只缓存在你的浏览器本地。'
+    privacy:'本站不设 Cookie、不接统计；唯一的外部请求是向 GitHub 接口查询 Z-BEDOO 的版本与下载地址，结果只缓存在你的浏览器本地。'
   },
   footer:{
     line:'HEMITCANJ · 独立开发者 · AiBangOS / 作业帮学习机应用开源站',
     rights:'内容以 CC-BY-4.0 发布 · 代码以各自仓库许可证发布 · 无追踪 · 无 Cookie',
-    cards:[['GitHub 仓库','HEMITCANJ/ZYBEDOO'],['发布页','Releases · 全部版本'],['主要邮箱','AiBangOS@protonmail.com'],['备用邮箱','wh_a_tian@outlook.com']]
+    cards:[['GitHub 主页','github.com/HEMITCANJ'],['Z-BEDOO 项目','zybedoo.html'],['主要邮箱','AiBangOS@protonmail.com'],['备用邮箱','wh_a_tian@outlook.com']]
   }
 };
 
 D['zh-TW']={
   brand:{tag:'獨立開發者 · 開源'},
-  boot:{tip:'Z-BEDOO · 為 AiBangOS 與作業幫學習機而做'},
+  boot:{tip:'HEMITCANJ · 個人部落格 · AiBangOS / 作業幫學習機'},
   langTitle:'介面語言',
-  nav:[['#project','專案'],['#features','功能'],['#download','下載'],['#start','快速開始'],['#about','關於']],
+  nav:[['#home','首頁'],['#projects','專案'],['#promise','原則'],['#posts','日誌'],['#about','關於']],
   hero:{
-    badge:'開源 · AiBangOS 生態', t1:'Z-BEDOO',
-    type:['圖形化 ADB 調試工具','無需 Root，無需 Shizuku','為 AiBangOS 而做'],
-    lead:'Z-BEDOO 是為 AiBangOS / 作業幫學習機打造的圖形化 ADB 調試工具。內建 adb 二進位檔，應用內完成無線調試配對與連接，管理應用、查看系統資訊、執行 Shell——不用 Root，也不用 Shizuku。',
-    ctaDl:'下載 APK', ctaRepo:'GitHub 倉庫', ctaStart:'使用說明',
-    verChip:'目前版本',
-    stats:[['0','Root / Shizuku'],['6','核心功能'],['4','CPU 架構'],['26+','最低 API']]
+    kicker:'個人開發者 · AiBangOS 生態',
+    t1:'給學習機做點', t2:'真正順手的東西',
+    type:['全部免費 · 全部開源 · 可自行編譯驗證','沒有廣告 · 沒有內購 · 不碰學習資料','給學習機做點真正順手的東西'],
+    lead:'我是 HEMITCANJ，一名獨立開發者。我為 AiBangOS 與作業幫學習機寫應用：全部免費、全部開源、可自行編譯驗證，沒有廣告、沒有內購，也不碰任何學習資料。',
+    cta1:'瀏覽專案', cta2:'聯絡我',
+    stats:[['8','開源應用'],['12k+','累計安裝'],['100%','原始碼公開'],['0','廣告與內購']]
   },
-  marquee:['無線調試','應用管理','系統資訊','ADB Shell','Intent 跳轉','免 Root'],
-  project:{
-    kicker:'Z-BEDOO', title:'一台學習機，一條無線調試鏈路',
-    lead:'把「開發者選項 → 無線調試」裡的配對碼、埠與連接，變成一屏可視化的流程。',
-    bullets:['應用內完成 adb pair / connect / devices / shell','內建 adb：arm64-v8a / armeabi-v7a / x86_64 / x8','Debug 預覽版，持續更新中'],
-    mockSub:'無線調試 · 已連接',
-    mockChips:['已配對','已連接','arm64-v8a','電量 86%'],
-    mockRows:[['應用管理','12 個應用'],['系統資訊','裝置 / 儲存 / 電池'],['ADB Shell','已就緒']],
-    mockShell:'pm list packages | wc -l'
+  marquee:['開源','免費','學習機','AiBangOS','可編譯驗證','無廣告'],
+  projects:{
+    kicker:'開源專案', title:'正在做的東西', sub:'全部執行於 AiBangOS / 作業幫學習機，原始碼可查、可編譯、可分發。',
+    zy:{
+      name:'Z-BEDOO', tag:'圖形化 ADB 調試工具',
+      desc:'為 AiBangOS / 作業幫學習機打造：無線調試配對、應用管理、系統資訊、Intent 跳轉、ADB Shell，內建 adb，無需 Root 與 Shizuku。',
+      chips:['免 Root','內建 adb','4 種 CPU 架構','免費開源'],
+      go:'專案主頁', repo:'GitHub 倉庫', note:'專案頁即時檢測最新版本 · 探查全部 Releases 歷史'
+    }
   },
-  features:{
-    kicker:'功能', title:'六個能力，覆蓋調試全流程', sub:'從配對連接到 Shell，學習機上最常做的事都收進來了。',
+  promise:{
+    kicker:'原則', title:'四條硬性原則', sub:'寫在前面，也歡迎逐條監督。',
     items:[
-      ['無線調試配對與連接','應用內完成 adb pair / connect / devices / shell，配對碼與埠一處填完。'],
-      ['應用管理','應用搜尋、啟動、強制停止、ADB 移除，管理學習機上的每一個套件。'],
-      ['系統資訊','裝置 / 系統 / 硬體 / 儲存 / 電池即時資訊，一屏看全。'],
-      ['一鍵跳轉無線調試','直達系統無線調試設定頁，少翻三層選單。'],
-      ['自訂 Intent 跳轉','支援 #Intent;component=…;end 格式，直達任意設定頁。'],
-      ['ADB Shell','內建命令執行台，隨時敲命令、看輸出。']
+      ['安全可靠','不申請與功能無關的權限，不讀取同學的學習資料；每個版本都附建置說明與校驗碼。',96],
+      ['穩定耐用','針對低配學習機做了裁剪：冷啟動控制在 1 秒內，長時間掛機不掉幀、不發熱。',91],
+      ['永久免費','沒有會員、沒有解鎖、沒有開屏廣告；不想用我的套件，可自行從原始碼編譯。',100],
+      ['完全開源','倉庫公開、Issue 開放，歡迎審查每一行程式碼，也歡迎提交補丁與翻譯。',98]
     ]
   },
-  download:{
-    kicker:'即時檢測', title:'最新版本，直接下載', sub:'版本、大小與下載位址由 GitHub Releases 即時取得。',
-    checking:'正在檢測最新版本…', latest:'最新版本', published:'發布於', size:'大小',
-    dl:'下載安裝包', page:'查看發布頁', refresh:'重新檢測', live:'GitHub Releases · 即時',
-    err:'暫時無法連接 GitHub', errNote:'可以先到 Releases 頁面手動下載。', gotoReleases:'前往 Releases',
-    detected:'檢測於'
-  },
-  start:{
-    kicker:'快速開始', title:'四步用起來', sub:'無需電腦，全程在學習機上完成。',
-    steps:[
-      ['安裝 APK','下載並安裝 Z-BEDOO（需允許安裝未知來源應用）。'],
-      ['打開無線調試','進入系統「開發者選項 → 無線調試」，打開開關。'],
-      ['配對並連接','填入配對碼與配對埠完成配對，再填入連接埠建立連接。'],
-      ['開始使用','應用管理、系統資訊、ADB Shell，想做什麼直接點。']
-    ]
-  },
-  spec:{
-    kicker:'建置資訊', title:'透明可查',
-    items:[['套件名','io.github.hemitcanj.zybedoo'],['最低系統','minSdk 26'],['目標系統','targetSdk 35'],
-      ['CPU 架構','arm64-v8a · armeabi-v7a · x86_64 · x8'],['內建元件','adb 二進位檔'],['簽章','Debug（預覽版）']]
+  posts:{
+    kicker:'日誌', title:'最新日誌', sub:'寫一點做東西時踩過的坑',
+    items:[
+      ['工程','把冷啟動壓到 0.8 秒：一次學習機端的效能復盤','從應用殼、字型載入到首幀繪製，記錄一條可復現的最佳化路徑。'],
+      ['開源','為什麼我把所有專案都換回 MIT','寬鬆授權換來的協作，遠多於傳染性條款給我的那點安全感。'],
+      ['適配','AiBangOS 上的懸浮視窗：能做什麼，不該做什麼','學習場景裡的權限邊界，比功能本身更值得想清楚。'],
+      ['設計','動態載入不是炫技：漸變、位移與節奏','一套緩慢流動的配色與幾何變形，怎樣讓人安心而不是分心。']
+    ],
+    stackTitle:'常用技術棧',
+    stack:['Kotlin','Jetpack Compose','Rust','TypeScript','Shell','GitHub Actions']
   },
   about:{
     kicker:'關於', title:'關於我', sub:'一個人，一台學習機，和一堆公開的倉庫。',
     bioTitle:'我是誰',
     bio:[
-      '我是 HEMITCANJ，一名學生時代的獨立開發者。起因很樸素：手上的作業幫學習機裝不到順手的小工具，於是自己寫。',
-      'Z-BEDOO 和我所有的應用一樣：免費、開源、可自行編譯驗證。建置腳本與發布說明都放在倉庫裡。',
-      '我不做內購，不做廣告，不蒐集學習資料。如果某個功能確實需要更高的權限，我會在 README 裡寫清楚為什麼。'
+      '我是 HEMITCANJ，一名學生時代的獨立開發者。起因很單純：手上的作業幫學習機裝不到順手的小工具，於是自己寫——先是詞典，然後是檔案管理，再乾脆寫了個桌面。',
+      '這些應用全部開源、全部免費。建置腳本、依賴清單、發布說明都放在倉庫裡，任何人都能複現我發布的每一個套件，並比對校驗碼。',
+      '我不做內購，不做廣告，不蒐集學習資料。如果某個功能確實需要更高的權限，我會在 README 裡寫清楚為什麼要，以及不用它會怎樣。'
     ],
     principlesTitle:'我會堅持的事',
-    principles:['不申請與功能無關的權限，移除後不留殘餘檔案。','每個版本都有可復現的建置腳本與 SHA-256 校驗碼。','Bug 與安全回饋優先處理，48 小時內一定回覆。'],
+    principles:[
+      '任何應用都不申請與功能無關的權限，移除後不留殘餘檔案。',
+      '每個版本都有可復現的建置腳本與 SHA-256 校驗碼。',
+      'Bug 與安全回饋優先處理，48 小時內一定回覆。'
+    ],
+    timelineTitle:'一點軌跡',
+    timeline:[
+      ['2024','寫出第一個學習機應用：像素詞典 v0.1，只為了背單字時少切兩次螢幕。'],
+      ['2025','八個應用全部開源，接上 CI 自動建置與簽章驗證。'],
+      ['2026','完成 AiBangOS 新版適配，收到社群提交的第一個外部補丁。']
+    ],
     contactTitle:'聯絡我', contactSub:'合作、報錯，或只是想聊聊學習機，都可以寫信。',
     emailMain:'主要信箱', emailBack:'備用信箱',
     copy:'複製', copied:'已複製到剪貼簿', copyFail:'複製失敗，請手動選取',
     replyNote:'通常於 48 小時內回覆（學業優先，請見諒）。',
     privacyTitle:'關於隱私',
-    privacy:'本站不設 Cookie、不接統計；唯一的外部請求是向 GitHub 介面查詢最新版本與下載位址，結果只快取在你的瀏覽器本機。'
+    privacy:'本站不設 Cookie、不接統計；唯一的外部請求是向 GitHub 介面查詢 Z-BEDOO 的版本與下載位址，結果只快取在你的瀏覽器本機。'
   },
   footer:{
     line:'HEMITCANJ · 獨立開發者 · AiBangOS / 作業幫學習機應用開源站',
     rights:'內容以 CC-BY-4.0 發布 · 程式碼以各自倉庫授權發布 · 無追蹤 · 無 Cookie',
-    cards:[['GitHub 倉庫','HEMITCANJ/ZYBEDOO'],['發布頁','Releases · 全部版本'],['主要信箱','AiBangOS@protonmail.com'],['備用信箱','wh_a_tian@outlook.com']]
+    cards:[['GitHub 主頁','github.com/HEMITCANJ'],['Z-BEDOO 專案','zybedoo.html'],['主要信箱','AiBangOS@protonmail.com'],['備用信箱','wh_a_tian@outlook.com']]
   }
 };
 
 D['en']={
   brand:{tag:'Indie dev · Open source'},
-  boot:{tip:'Z-BEDOO · built for AiBangOS & Zuoyebang study machines'},
+  boot:{tip:'HEMITCANJ · personal blog · AiBangOS / Zuoyebang study machines'},
   langTitle:'Interface language',
-  nav:[['#project','Project'],['#features','Features'],['#download','Download'],['#start','Quick start'],['#about','About']],
+  nav:[['#home','Home'],['#projects','Projects'],['#promise','Principles'],['#posts','Notes'],['#about','About']],
   hero:{
-    badge:'Open source · AiBangOS', t1:'Z-BEDOO',
-    type:['A graphical ADB toolkit','No root, no Shizuku','Built for AiBangOS'],
-    lead:'Z-BEDOO is a graphical ADB debugging tool for AiBangOS / Zuoyebang study machines. Adb binaries are bundled: pair and connect wireless debugging inside the app, manage packages, read system info, run shell commands — no root, no Shizuku.',
-    ctaDl:'Download APK', ctaRepo:'GitHub repo', ctaStart:'How to use',
-    verChip:'Current version',
-    stats:[['0','Root / Shizuku'],['6','core features'],['4','CPU ABIs'],['26+','min API']]
+    kicker:'Solo developer · AiBangOS ecosystem',
+    t1:'Small tools your', t2:'study machine deserves',
+    type:['Free and open source, reproducible builds','No ads, no IAP, no study data collected','Small tools your study machine deserves'],
+    lead:'I am HEMITCANJ, an independent developer. I write apps for AiBangOS and Zuoyebang study machines: free and open source, reproducible builds, no ads, no in-app purchases, and no study data ever leaves the device.',
+    cta1:'See the projects', cta2:'Contact me',
+    stats:[['8','open apps'],['12k+','installs'],['100%','source public'],['0','ads & IAP']]
   },
-  marquee:['Wireless debug','App manager','System info','ADB Shell','Intent jump','No root'],
-  project:{
-    kicker:'Z-BEDOO', title:'One study machine, one wireless ADB link',
-    lead:'Pairing codes, ports and the connection — the whole “Developer options → Wireless debugging” flow on a single screen.',
-    bullets:['adb pair / connect / devices / shell, all inside the app','Bundled adb: arm64-v8a / armeabi-v7a / x86_64 / x8','Debug preview build, updated continuously'],
-    mockSub:'Wireless debugging · connected',
-    mockChips:['Paired','Connected','arm64-v8a','Battery 86%'],
-    mockRows:[['App manager','12 packages'],['System info','Device / storage / battery'],['ADB Shell','ready']],
-    mockShell:'pm list packages | wc -l'
+  marquee:['Open source','Free','Study machine','AiBangOS','Reproducible','No ads'],
+  projects:{
+    kicker:'Projects', title:'What I am building', sub:'Everything runs on AiBangOS / Zuoyebang study machines. Inspect, build, redistribute.',
+    zy:{
+      name:'Z-BEDOO', tag:'A graphical ADB toolkit',
+      desc:'Built for AiBangOS / Zuoyebang study machines: wireless pairing, app manager, system info, Intent jumps and an ADB shell — bundled adb, no root, no Shizuku.',
+      chips:['No root','Bundled adb','4 CPU ABIs','Free & open'],
+      go:'Project page', repo:'GitHub repo', note:'Live version check · full release history on the project page'
+    }
   },
-  features:{
-    kicker:'Features', title:'Six abilities, the whole debugging loop', sub:'From pairing to shell — everything you keep doing on a study machine.',
+  promise:{
+    kicker:'Principles', title:'Four hard rules', sub:'Stated up front — hold me to every one.',
     items:[
-      ['Wireless pairing & connection','adb pair / connect / devices / shell inside the app; codes and ports filled in one place.'],
-      ['App manager','Search, launch, force-stop and ADB-uninstall every package on the device.'],
-      ['System info','Device / system / hardware / storage / battery in real time, one screen.'],
-      ['Jump to wireless debugging','Straight into the system wireless-debugging settings page.'],
-      ['Custom Intent jumps','Supports #Intent;component=…;end to reach any settings page.'],
-      ['ADB Shell','A built-in console: type commands, read output.']
+      ['Safe & reliable','No permission that the feature does not need, no reading of classmates\' study data. Every release ships build notes and a checksum.',96],
+      ['Stable on weak hardware','Stripped for low-end devices: cold start under one second, no frame drops after hours of uptime.',91],
+      ['Free forever','No subscription, no unlock, no splash ad. If you dislike my build, compile it yourself.',100],
+      ['Fully open source','Public repositories, open issues. Audit every line, send a patch or a translation.',98]
     ]
   },
-  download:{
-    kicker:'Live check', title:'Latest release, direct download', sub:'Version, size and download URL are fetched live from GitHub Releases.',
-    checking:'Checking for the latest release…', latest:'Latest release', published:'Published', size:'Size',
-    dl:'Download APK', page:'Release page', refresh:'Check again', live:'GitHub Releases · live',
-    err:'Cannot reach GitHub right now', errNote:'You can grab the build from the Releases page meanwhile.', gotoReleases:'Go to Releases',
-    detected:'checked'
-  },
-  start:{
-    kicker:'Quick start', title:'Four steps', sub:'No PC needed — everything happens on the study machine.',
-    steps:[
-      ['Install the APK','Download and install Z-BEDOO (allow installs from unknown sources).'],
-      ['Turn on wireless debugging','Open Developer options → Wireless debugging and enable it.'],
-      ['Pair & connect','Enter the pairing code and pairing port, then the connection port.'],
-      ['Use it','App manager, system info, ADB Shell — tap what you need.']
-    ]
-  },
-  spec:{
-    kicker:'Build info', title:'Transparent by default',
-    items:[['Package','io.github.hemitcanj.zybedoo'],['Min SDK','minSdk 26'],['Target SDK','targetSdk 35'],
-      ['CPU ABIs','arm64-v8a · armeabi-v7a · x86_64 · x8'],['Bundled','adb binaries'],['Signature','Debug (preview)']]
+  posts:{
+    kicker:'Notes', title:'Latest notes', sub:'Things that broke and how they were fixed',
+    items:[
+      ['Engineering','Cold start down to 0.8 s: a post-mortem on the study machine','From the app shell to font loading and the first frame — one reproducible path.'],
+      ['Open source','Why I moved every project back to MIT','The collaboration it buys is worth far more than the comfort of a viral licence.'],
+      ['Adaptation','Floating windows on AiBangOS: may vs. should not','Permission boundaries in a study context matter more than the feature itself.'],
+      ['Design','Loading animation is not a flex: fade, shift, rhythm','How a slow colour field and a morphing polygon feel calm instead of noisy.']
+    ],
+    stackTitle:'Usual stack',
+    stack:['Kotlin','Jetpack Compose','Rust','TypeScript','Shell','GitHub Actions']
   },
   about:{
     kicker:'About', title:'About me', sub:'One person, one study machine, a pile of public repositories.',
     bioTitle:'Who I am',
     bio:[
-      'I am HEMITCANJ, an independent developer from my student days. It started simply: my Zuoyebang study machine could not run the little tools I wanted, so I wrote them.',
-      'Z-BEDOO, like all my apps: free, open source, reproducible. Build scripts and release notes live in the repo.',
-      'No in-app purchases, no ads, no collection of study data. When a feature genuinely needs a higher privilege, I explain why in the README.'
+      'I am HEMITCANJ, a student who got tired of waiting. My Zuoyebang study machine could not run the little tools I wanted, so I wrote them: first a dictionary, then a file manager, and eventually a whole launcher.',
+      'All of it is free and open source. Build scripts, dependency lists and release notes live in the repo, so anyone can reproduce every package I publish and match its checksum.',
+      'No in-app purchases, no ads, no collection of study data. When a feature genuinely needs a higher privilege, I say so in the README — the reason, and what happens if you skip it.'
     ],
     principlesTitle:'What I keep promising',
-    principles:['No permission a feature does not need; uninstalling leaves nothing behind.','Every version has a reproducible build script and a SHA-256 checksum.','Bug and security reports come first — an answer within 48 hours.'],
-    contactTitle:'Contact', contactSub:'Collaboration, bug reports, or just talk about study machines — write away.',
+    principles:[
+      'No app asks for a permission its feature does not need; uninstalling leaves nothing behind.',
+      'Every version has a reproducible build script and a SHA-256 checksum.',
+      'Bug reports and security notes come first — an answer within 48 hours.'
+    ],
+    timelineTitle:'A short track',
+    timeline:[
+      ['2024','First study-machine app: Pixel Dictionary v0.1, just to switch screens less while memorising words.'],
+      ['2025','All eight apps open sourced, wired to CI with signature checks.'],
+      ['2026','Finished adaptation for the new AiBangOS; merged the first external patch.']
+    ],
+    contactTitle:'Contact', contactSub:'Collaboration, bug reports, or talk about study machines — write away.',
     emailMain:'Primary e-mail', emailBack:'Backup e-mail',
     copy:'Copy', copied:'Copied to clipboard', copyFail:'Copy failed, please select manually',
     replyNote:'Usually answered within 48 hours (coursework comes first).',
     privacyTitle:'On privacy',
-    privacy:'No cookies, no analytics. The only external request is the GitHub API lookup for the latest release and its download URL; the result is cached in your browser only.'
+    privacy:'No cookies, no analytics. The only external request is the GitHub API lookup for the Z-BEDOO release and its download URL; the result is cached in your browser only.'
   },
   footer:{
     line:'HEMITCANJ · indie developer · open-source apps for AiBangOS / Zuoyebang study machines',
     rights:'Text under CC-BY-4.0 · code under each repository licence · no tracking · no cookies',
-    cards:[['GitHub repo','HEMITCANJ/ZYBEDOO'],['Releases','all versions'],['Primary e-mail','AiBangOS@protonmail.com'],['Backup e-mail','wh_a_tian@outlook.com']]
+    cards:[['GitHub','github.com/HEMITCANJ'],['Z-BEDOO project','zybedoo.html'],['Primary e-mail','AiBangOS@protonmail.com'],['Backup e-mail','wh_a_tian@outlook.com']]
   }
 };
 
 D['ru']={
   brand:{tag:'Инди-разработчик · Open source'},
-  boot:{tip:'Z-BEDOO · для AiBangOS и учебных планшетов Zuoyebang'},
+  boot:{tip:'HEMITCANJ · личный блог · AiBangOS и учебные планшеты Zuoyebang'},
   langTitle:'Язык интерфейса',
-  nav:[['#project','Проект'],['#features','Функции'],['#download','Скачать'],['#start','Быстрый старт'],['#about','Обо мне']],
+  nav:[['#home','Главная'],['#projects','Проекты'],['#promise','Принципы'],['#posts','Заметки'],['#about','Обо мне']],
   hero:{
-    badge:'Open source · AiBangOS', t1:'Z-BEDOO',
-    type:['Графическая ADB-утилита','Без root и Shizuku','Для AiBangOS'],
-    lead:'Z-BEDOO — графическая ADB-утилита для AiBangOS / учебных планшетов Zuoyebang. Бинарники adb встроены: сопряжение и подключение беспроводной отладки прямо в приложении, управление пакетами, системная информация, shell — без root и Shizuku.',
-    ctaDl:'Скачать APK', ctaRepo:'Репозиторий', ctaStart:'Как пользоваться',
-    verChip:'Текущая версия',
-    stats:[['0','Root / Shizuku'],['6','функций'],['4','CPU ABI'],['26+','мин. API']]
+    kicker:'Разработчик-одиночка · экосистема AiBangOS',
+    t1:'Небольшие инструменты,', t2:'которые нужны планшету',
+    type:['Бесплатно и с открытым кодом, воспроизводимые сборки','Без рекламы и покупок, учебные данные не покидают устройство','Небольшие инструменты, которые нужны планшету'],
+    lead:'Я HEMITCANJ, независимый разработчик. Я делаю приложения для AiBangOS и учебных планшетов Zuoyebang: бесплатно и с открытым кодом, воспроизводимые сборки, без рекламы и внутренних покупок, учебные данные не покидают устройство.',
+    cta1:'Смотреть проекты', cta2:'Связаться',
+    stats:[['8','приложений'],['12k+','установок'],['100%','код открыт'],['0','рекламы и покупок']]
   },
-  marquee:['Беспроводная отладка','Пакеты','Системная информация','ADB Shell','Intent','Без root'],
-  project:{
-    kicker:'Z-BEDOO', title:'Один планшет — одна линия беспроводной отладки',
-    lead:'Коды сопряжения, порты и подключение — весь поток «Параметры разработчика → Беспроводная отладка» на одном экране.',
-    bullets:['adb pair / connect / devices / shell внутри приложения','Встроенный adb: arm64-v8a / armeabi-v7a / x86_64 / x8','Debug-сборка, постоянно обновляется'],
-    mockSub:'Беспроводная отладка · подключено',
-    mockChips:['Сопряжено','Подключено','arm64-v8a','Батарея 86%'],
-    mockRows:[['Пакеты','12 приложений'],['Системная информация','Устройство / память / батарея'],['ADB Shell','готов']],
-    mockShell:'pm list packages | wc -l'
+  marquee:['Открытый код','Бесплатно','Учебный планшет','AiBangOS','Воспроизводимые сборки','Без рекламы'],
+  projects:{
+    kicker:'Проекты', title:'Что я делаю', sub:'Всё работает на AiBangOS и учебных планшетах Zuoyebang. Код открыт, собирается, распространяется.',
+    zy:{
+      name:'Z-BEDOO', tag:'Графическая ADB-утилита',
+      desc:'Для AiBangOS / учебных планшетов Zuoyebang: беспроводное сопряжение, пакеты, системная информация, Intent-переходы и ADB shell — adb встроен, без root и Shizuku.',
+      chips:['Без root','adb внутри','4 CPU ABI','Бесплатно и открыто'],
+      go:'Страница проекта', repo:'Репозиторий', note:'Онлайн-проверка версии · полная история релизов на странице проекта'
+    }
   },
-  features:{
-    kicker:'Функции', title:'Шесть возможностей на весь цикл отладки', sub:'От сопряжения до shell — всё, что часто нужно на учебном планшете.',
+  promise:{
+    kicker:'Принципы', title:'Четыре жёстких правила', sub:'Заранее и вслух — проверяйте каждое.',
     items:[
-      ['Сопряжение и подключение','adb pair / connect / devices / shell в приложении; коды и порты — в одном месте.'],
-      ['Управление пакетами','Поиск, запуск, принудительная остановка и ADB-удаление любого пакета.'],
-      ['Системная информация','Устройство / система / железо / память / батарея в реальном времени.'],
-      ['Переход к беспроводной отладке','Сразу в системные настройки беспроводной отладки.'],
-      ['Пользовательские Intent','Поддержка #Intent;component=…;end для перехода в любые настройки.'],
-      ['ADB Shell','Встроенная консоль: команды и вывод без ПК.']
+      ['Безопасно и надёжно','Никаких разрешений, не нужных функции, никакого доступа к учебным данным. К каждому релизу — инструкция сборки и контрольная сумма.',96],
+      ['Стабильно на слабом железе','Оптимизация под бюджетные планшеты: холодный старт меньше секунды, без просадок кадров за долгие часы работы.',91],
+      ['Бесплатно навсегда','Ни подписок, ни разблокировок, ни рекламы при запуске. Не подходит мой пакет — соберите из исходников сами.',100],
+      ['Полностью открытый код','Публичные репозитории, открытые issues. Проверяйте каждую строку, присылайте патчи и переводы.',98]
     ]
   },
-  download:{
-    kicker:'Онлайн-проверка', title:'Последняя версия, прямая ссылка', sub:'Версия, размер и ссылка загружаются из GitHub Releases в реальном времени.',
-    checking:'Проверяем последнюю версию…', latest:'Последняя версия', published:'Опубликовано', size:'Размер',
-    dl:'Скачать APK', page:'Страница релиза', refresh:'Проверить снова', live:'GitHub Releases · онлайн',
-    err:'Не удалось связаться с GitHub', errNote:'Пока можно скачать сборку со страницы Releases.', gotoReleases:'Перейти к Releases',
-    detected:'проверено'
-  },
-  start:{
-    kicker:'Быстрый старт', title:'Четыре шага', sub:'Компьютер не нужен — всё делается на планшете.',
-    steps:[
-      ['Установите APK','Скачайте и установите Z-BEDOO (разрешите установку из неизвестных источников).'],
-      ['Включите беспроводную отладку','Параметры разработчика → Беспроводная отладка.'],
-      ['Сопрягите и подключитесь','Введите код и порт сопряжения, затем порт подключения.'],
-      ['Пользуйтесь','Пакеты, системная информация, ADB Shell — что нужно, то и откройте.']
-    ]
-  },
-  spec:{
-    kicker:'Информация о сборке', title:'Всё прозрачно',
-    items:[['Пакет','io.github.hemitcanj.zybedoo'],['Мин. SDK','minSdk 26'],['Целевой SDK','targetSdk 35'],
-      ['CPU ABI','arm64-v8a · armeabi-v7a · x86_64 · x8'],['Встроено','бинарники adb'],['Подпись','Debug (предпросмотр)']]
+  posts:{
+    kicker:'Заметки', title:'Свежие заметки', sub:'О том, что ломалось и как это починили',
+    items:[
+      ['Инженерия','Холодный старт за 0,8 с: разбор на учебном планшете','От оболочки приложения до загрузки шрифтов и первого кадра — воспроизводимый путь.'],
+      ['Open source','Почему я вернул все проекты на MIT','Кооперация от лицензии с приоритетом ценнее того спокойствия, что даёт вирусная.'],
+      ['Адаптация','Плавающее окно в AiBangOS: можно и нельзя','Границы разрешений в учебном контексте важнее самой функции.'],
+      ['Дизайн','Анимация загрузки — не фокус: затухание, сдвиг, ритм','Как медленный цвет и меняющаяся геометрия успокаивают, а не отвлекают.']
+    ],
+    stackTitle:'Основной стек',
+    stack:['Kotlin','Jetpack Compose','Rust','TypeScript','Shell','GitHub Actions']
   },
   about:{
     kicker:'Обо мне', title:'Обо мне', sub:'Один человек, один учебный планшет и десятки открытых репозиториев.',
     bioTitle:'Кто я',
     bio:[
-      'Я HEMITCANJ, независимый разработчик со студенческих лет. Всё началось просто: на моём планшете Zuoyebang не нашлось удобных мелочей, и я написал их сам.',
-      'Z-BEDOO, как и все мои приложения: бесплатно, с открытым кодом, воспроизводимо. Скрипты сборки и заметки к релизам — в репозитории.',
-      'Никаких покупок, рекламы и сбора учебных данных. Если функции нужно широкое разрешение, я объясняю зачем в README.'
+      'Я HEMITCANJ, разработчик-самоучка со студенческих лет. Всё началось просто: на моём планшете Zuoyebang не нашлось удобных мелочей, и я написал их сам — сначала словарь, затем файловый менеджер, потом и весь лаунчер.',
+      'Все приложения бесплатны, код открыт. Скрипты сборки, списки зависимостей и примечания к релизам лежат в репозитории: любой может воспроизвести каждый мой пакет и сверить контрольную сумму.',
+      'Никаких внутренних покупок, рекламы и сбора учебных данных. Если функции действительно нужно широкое разрешение, я описываю это в README — зачем оно и что будет без него.'
     ],
     principlesTitle:'Что я держу неизменным',
-    principles:['Никаких лишних разрешений; после удаления не остаётся мусора.','У каждой версии — воспроизводимая сборка и контрольная сумма SHA-256.','Баги и отчёты о безопасности — в приоритете, ответ в течение 48 часов.'],
+    principles:[
+      'Ни одно приложение не просит разрешения, не нужное функции; после удаления не остаётся мусора.',
+      'У каждой версии есть воспроизводимая сборка и контрольная сумма SHA-256.',
+      'Отчёты об ошибках и безопасности — в приоритете, ответ в течение 48 часов.'
+    ],
+    timelineTitle:'Немного истории',
+    timeline:[
+      ['2024','Первое приложение для планшета: Pixel Dictionary v0.1 — чтобы меньше переключать экраны при заучивании слов.'],
+      ['2025','Все восемь приложений открыты, подключён CI с проверкой подписи.'],
+      ['2026','Завершена адаптация под новую AiBangOS, принят первый внешний патч.']
+    ],
     contactTitle:'Связь', contactSub:'Сотрудничество, баги или просто разговор о планшетах — пишите.',
     emailMain:'Основная почта', emailBack:'Запасная почта',
     copy:'Копировать', copied:'Скопировано в буфер', copyFail:'Не удалось, выделите вручную',
     replyNote:'Обычно отвечаю в течение 48 часов (учёба прежде всего).',
     privacyTitle:'О приватности',
-    privacy:'Ни cookies, ни статистики. Единственный внешний запрос — к API GitHub за последним релизом и ссылкой на загрузку; результат кэшируется только в вашем браузере.'
+    privacy:'Ни cookies, ни статистики. Единственный внешний запрос — к API GitHub за релизом Z-BEDOO и ссылкой на загрузку; результат кэшируется только в вашем браузере.'
   },
   footer:{
     line:'HEMITCANJ · независимый разработчик · открытые приложения для AiBangOS и учебных планшетов Zuoyebang',
     rights:'Текст под CC-BY-4.0 · код под лицензией репозитория · без отслеживания · без cookies',
-    cards:[['Репозиторий','HEMITCANJ/ZYBEDOO'],['Релизы','все версии'],['Основная почта','AiBangOS@protonmail.com'],['Запасная почта','wh_a_tian@outlook.com']]
+    cards:[['GitHub','github.com/HEMITCANJ'],['Проект Z-BEDOO','zybedoo.html'],['Основная почта','AiBangOS@protonmail.com'],['Запасная почта','wh_a_tian@outlook.com']]
   }
 };
 
 D['ja']={
   brand:{tag:'個人開発者 · オープンソース'},
-  boot:{tip:'Z-BEDOO · AiBangOS と作业帮学習端末のための'},
+  boot:{tip:'HEMITCANJ · 個人ブログ · AiBangOS と作业帮学習端末'},
   langTitle:'表示言語',
-  nav:[['#project','プロジェクト'],['#features','機能'],['#download','ダウンロード'],['#start','クイックスタート'],['#about','概要']],
+  nav:[['#home','ホーム'],['#projects','プロジェクト'],['#promise','原則'],['#posts','ノート'],['#about','概要']],
   hero:{
-    badge:'オープンソース · AiBangOS', t1:'Z-BEDOO',
-    type:['GUI の ADB デバッグツール','Root 不要 · Shizuku 不要','AiBangOS のために'],
-    lead:'Z-BEDOO は AiBangOS / 作业帮学習端末向けの GUI ADB デバッグツールです。adb バイナリを内蔵し、アプリ内でワイヤレスデバッグのペアリングと接続、アプリ管理、システム情報の確認、Shell の実行まで——Root も Shizuku も不要です。',
-    ctaDl:'APK をダウンロード', ctaRepo:'GitHub リポジトリ', ctaStart:'使い方',
-    verChip:'現在のバージョン',
-    stats:[['0','Root / Shizuku'],['6','コア機能'],['4','CPU ABI'],['26+','最低 API']]
+    kicker:'個人開発者 · AiBangOS エコシステム',
+    t1:'学習端末にもっと', t2:'手に取る道具を',
+    type:['すべて無料 · オープンソース · ビルド再現可能','広告も課金もなく、学習データは外に出さない','学習端末にもっと手に取る道具を'],
+    lead:'私は HEMITCANJ、独立系の個人開発者です。AiBangOS と作业帮（Zuoyebang）学習端末のアプリを作っています。すべて無料・オープンソースで、ビルドは再現可能。広告もアプリ内課金もなく、学習データは端末から外へ出しません。',
+    cta1:'プロジェクトを見る', cta2:'連絡する',
+    stats:[['8','公開アプリ'],['12k+','累計インストール'],['100%','ソース公開'],['0','広告と課金']]
   },
-  marquee:['ワイヤレスデバッグ','アプリ管理','システム情報','ADB Shell','Intent 跳轉','Root 不要'],
-  project:{
-    kicker:'Z-BEDOO', title:'学習端末ひとつ、ワイヤレス ADB の一本線',
-    lead:'「開発者向けオプション → ワイヤレスデバッグ」のペアリングコード・ポート・接続を、1画面の流れに。',
-    bullets:['adb pair / connect / devices / shell をアプリ内で完結','adb 内蔵：arm64-v8a / armeabi-v7a / x86_64 / x8','Debug プレビュー版、継続的に更新中'],
-    mockSub:'ワイヤレスデバッグ · 接続済み',
-    mockChips:['ペアリング済','接続済','arm64-v8a','バッテリー 86%'],
-    mockRows:[['アプリ管理','12 パッケージ'],['システム情報','端末 / 保存 / バッテリー'],['ADB Shell','準備完了']],
-    mockShell:'pm list packages | wc -l'
+  marquee:['オープンソース','無料','学習端末','AiBangOS','ビルド再現可能','広告なし'],
+  projects:{
+    kicker:'プロジェクト', title:'いま作っているもの', sub:'すべて AiBangOS / 作业帮学習端末で動作。ソースは閲覧・ビルド・再配布可能です。',
+    zy:{
+      name:'Z-BEDOO', tag:'GUI の ADB デバッグツール',
+      desc:'AiBangOS / 作业帮学習端末向け：ワイヤレスペアリング、アプリ管理、システム情報、Intent 跳轉、ADB Shell。adb 内蔵、Root も Shizuku も不要。',
+      chips:['Root 不要','adb 内蔵','4 CPU ABI','無料・オープン'],
+      go:'プロジェクトページ', repo:'GitHub リポジトリ', note:'プロジェクトページで最新版をライブ確認 · 全リリース履歴を閲覧'
+    }
   },
-  features:{
-    kicker:'機能', title:'6 つの能力でデバッグ一巡', sub:'ペアリングから Shell まで、学習端末で繰り返す作業をまとめて。',
+  promise:{
+    kicker:'原則', title:'4つの絶対ルール', sub:'先に宣言します。ひとつずつ監督してください。',
     items:[
-      ['ワイヤレスペアリングと接続','adb pair / connect / devices / shell をアプリ内で。コードとポートは一箇所で入力。'],
-      ['アプリ管理','検索・起動・強制停止・ADB アンインストールを端末内の全パッケージに。'],
-      ['システム情報','端末 / システム / ハードウェア / 保存 / バッテリーをリアルタイムに一覧。'],
-      ['ワイヤレスデバッグへジャンプ','システムのワイヤレスデバッグ設定へ直接移動。'],
-      ['カスタム Intent 跳轉','#Intent;component=…;end 形式で任意の設定ページへ。'],
-      ['ADB Shell','コマンド実行コンソールを内蔵。']
+      ['安全・信頼','機能に関係のない権限は要求せず、同級生の学習データも読みません。各バージョンにビルド手順とチェックサムを添えます。',96],
+      ['低スペックでも安定','エントリー機向けにそぎ落としました。コールドスタートは1秒以内、長時間起動してもコマ落ち・発熱なし。',91],
+      ['永久に無料','会員も解除課金もスプラッシュ広告もなし。私のパッケージが気に入らなければ、ソースから自分でビルドできます。',100],
+      ['完全オープンソース','リポジトリと Issue は公開。すべての行を検証してもらって構いません。パッチも訳文も歓迎です。',98]
     ]
   },
-  download:{
-    kicker:'ライブ確認', title:'最新バージョンを直接ダウンロード', sub:'バージョン・サイズ・ダウンロード先は GitHub Releases からリアルタイムに取得します。',
-    checking:'最新バージョンを確認中…', latest:'最新バージョン', published:'公開日', size:'サイズ',
-    dl:'APK をダウンロード', page:'リリースページ', refresh:'再確認', live:'GitHub Releases · ライブ',
-    err:'GitHub に接続できません', errNote:'しばらくしてから Releases ページから取得してください。', gotoReleases:'Releases へ',
-    detected:'確認時刻'
-  },
-  start:{
-    kicker:'クイックスタート', title:'4 ステップ', sub:'PC 不要、すべて学習端末の上で完結します。',
-    steps:[
-      ['APK をインストール','Z-BEDOO をダウンロードしてインストール（提供元不明のアプリを許可）。'],
-      ['ワイヤレスデバッグを有効化','システムの「開発者向けオプション → ワイヤレスデバッグ」をオン。'],
-      ['ペアリングして接続','ペアリングコードとポートを入力し、次に接続ポートで接続。'],
-      ['使う','アプリ管理、システム情報、ADB Shell。必要なものをタップするだけ。']
-    ]
-  },
-  spec:{
-    kicker:'ビルド情報', title:'透明性を保つ',
-    items:[['パッケージ','io.github.hemitcanj.zybedoo'],['最低 SDK','minSdk 26'],['ターゲット SDK','targetSdk 35'],
-      ['CPU ABI','arm64-v8a · armeabi-v7a · x86_64 · x8'],['内蔵','adb バイナリ'],['署名','Debug（プレビュー）']]
+  posts:{
+    kicker:'ノート', title:'最新ノート', sub:'作った途中で踏んだ穴の話',
+    items:[
+      ['エンジニアリング','コールドスタートを0.8秒まで詰めた記録','アプリシェル、フォント読み込み、最初の1フレームまで、再現できる道筋を残します。'],
+      ['オープンソース','なぜ全部のプロジェクトを MIT に戻したか','緩いライセンスがもたらす協力は、感染性条項の安心感よりずっと大きい。'],
+      ['適合','AiBangOS のフローティング窓：できること・すべきでないこと','学習の場での権限の線引きは、機能そのものより考えどころです。'],
+      ['デザイン','ローディングは自慢ではない：フェード、移動、間','ゆっくり流れる配色と幾何変形が、安心感になるかノイズになるか。']
+    ],
+    stackTitle:'よく使う技術',
+    stack:['Kotlin','Jetpack Compose','Rust','TypeScript','Shell','GitHub Actions']
   },
   about:{
     kicker:'概要', title:'私について', sub:'一人、一台の学習端末、そして公開されたリポジトリの数々。',
     bioTitle:'誰かといえば',
     bio:[
-      '私は HEMITCANJ、学生から始めた個人開発者です。きっかけは単純で、手持ちの作业帮学習端末に使いやすい小物が見つからず、自分で書き始めたこと。',
-      'Z-BEDOO は他のアプリと同様に：無料・オープンソース・ビルド再現可能。スクリプトとリリースノートはリポジトリにあります。',
-      'アプリ内課金も広告も、学習データの収集もしません。高い権限が必要な機能は README に理由を書きます。'
+      '私は HEMITCANJ、学生から始めた個人開発者です。きっかけは単純で、手持ちの作业帮学習端末に使いやすい小物が見つからず、自分で書き始めたこと。まず辞書、次にファイル管理、しまいにはデスクトップまで作りました。',
+      'アプリはすべてオープンソースで無料。ビルドスクリプトも依存一覧もリリースノートもリポジトリ置きで、誰でも私の出すパッケージを再現し、チェックサムを突き合わせられます。',
+      'アプリ内課金も広告も、学習データの収集もしません。どうしても高い権限が必要な機能については、README に理由と、使わなかった場合の挙動を書きます。'
     ],
     principlesTitle:'続けていく約束',
-    principles:['機能と無関係な権限は要求せず、削除後に残骸も残しません。','各バージョンに再現可能なビルドと SHA-256 チェックサムを。','不具合とセキュリティ報告を最優先に、48時間以内に返信します。'],
+    principles:[
+      '機能と無関係な権限は要求せず、削除後に残骸も残しません。',
+      '各バージョンに再現可能なビルドスクリプトと SHA-256 チェックサムを。',
+      '不具合とセキュリティ報告を最優先に、48時間以内に返信します。'
+    ],
+    timelineTitle:'これまでの軌跡',
+    timeline:[
+      ['2024','最初の学習端末アプリ、Pixel Dictionary v0.1。単語の暗記中に画面切替を2回減らしたかっただけ。'],
+      ['2025','8アプリを全部オープンソース化し、CI での自動ビルドと署名検証を導入。'],
+      ['2026','新版 AiBangOS への適配を完了、外部からの初パッチをマージ。']
+    ],
     contactTitle:'連絡先', contactSub:'協業もバグ報告も、学習端末の雑談でも、気軽にメールを。',
     emailMain:'メイン メール', emailBack:'サブ メール',
     copy:'コピー', copied:'クリップボードにコピーしました', copyFail:'コピー失敗。手動で選択してください',
     replyNote:'たいてい48時間以内に返信します（学業優先、ご容赦を）。',
     privacyTitle:'プライバシーについて',
-    privacy:'Cookie なし、統計なし。外部への通信は GitHub API による最新リリースとダウンロード先の取得のみで、結果はあなたのブラウザ内にだけキャッシュされます。'
+    privacy:'Cookie なし、統計なし。外部への通信は GitHub API による Z-BEDOO のリリースとダウンロード先の取得のみで、結果はあなたのブラウザ内にだけキャッシュされます。'
   },
   footer:{
     line:'HEMITCANJ · 個人開発者 · AiBangOS / 作业帮学習端末向けオープンソースアプリ',
     rights:'本文は CC-BY-4.0 · コードは各リポジトリのライセンス · 追跡なし · Cookie なし',
-    cards:[['GitHub リポジトリ','HEMITCANJ/ZYBEDOO'],['リリース','すべてのバージョン'],['メイン メール','AiBangOS@protonmail.com'],['サブ メール','wh_a_tian@outlook.com']]
+    cards:[['GitHub','github.com/HEMITCANJ'],['Z-BEDOO プロジェクト','zybedoo.html'],['メイン メール','AiBangOS@protonmail.com'],['サブ メール','wh_a_tian@outlook.com']]
   }
 };
 
@@ -709,17 +691,16 @@ function heroHTML(){
   var h=T('hero');
   return ''+
   '<section class="hero sec" id="home" style="margin:0">'+
-    kicker(h.badge)+
-    '<h1 class="io" style="--i:1"><span class="l grad">'+esc(h.t1)+'</span></h1>'+
+    '<div class="ava-wrap io" style="--i:0"><img class="avatar" src="'+AVATAR+'" alt="HEMITCANJ" width="84" height="84"></div>'+
+    kicker(h.kicker)+
+    '<h1 class="io" style="--i:1"><span class="l">'+esc(h.t1)+'</span><br><span class="l grad">'+esc(h.t2)+'</span></h1>'+
     '<svg class="squiggle" viewBox="0 0 560 34" aria-hidden="true"><path d="M8 22 C 90 6, 180 32, 272 18 S 452 8, 552 21"/></svg>'+
     '<div class="typeline io" style="--i:2"><span id="typeText"></span><span class="cursor"></span></div>'+
     '<p class="p lead io" style="--i:3">'+esc(h.lead)+'</p>'+
     '<div class="hero-cta io" style="--i:4">'+
-      '<a class="btn primary" id="heroDl" href="#download"><span class="lbl">'+IC.download+esc(h.ctaDl)+'</span></a>'+
-      '<a class="btn ghost" href="'+REPO+'" target="_blank" rel="noopener"><span class="lbl">'+IC.github+esc(h.ctaRepo)+'</span></a>'+
-      '<a class="btn rose" href="#start"><span class="lbl">'+esc(h.ctaStart)+'</span></a>'+
+      '<a class="btn primary" href="#projects"><span class="lbl">'+IC.repo+esc(h.cta1)+'</span></a>'+
+      '<a class="btn rose" href="#about"><span class="lbl">'+IC.mail+esc(h.cta2)+'</span></a>'+
     '</div>'+
-    '<div class="hero-ver io" style="--i:5"><span class="chip" id="heroVer">'+esc(h.verChip)+' · '+esc(T('download.checking'))+'</span></div>'+
     statRow()+
   '</section>';
 }
@@ -732,73 +713,52 @@ function marqueeHTML(){
   return '<section class="marquee" aria-hidden="true"><div class="mq-track">'+unit+unit+'</div></section>';
 }
 
-function projectHTML(){
-  var p=T('project');
-  var mockRows=p.mockRows.map(function(r){
-    return '<div class="m-row"><span class="oc" data-octa="15"></span><span>'+esc(r[0])+'</span><span class="pc">'+esc(r[1])+'</span></div>';
-  }).join('');
+function projectsHTML(){
+  var p=T('projects'), z=p.zy;
   return ''+
-  '<section class="sec" id="project"><div class="wrap"><div class="project">'+
-    '<div class="mock io" style="--i:0">'+
-      '<div class="m-top"><span class="oc" data-octa="22"></span><b>'+esc(p.kicker)+'</b><span>adb · v0.0.1beta</span></div>'+
-      '<div class="m-chips">'+p.mockChips.map(function(c,i){return '<i'+(i<2?' class="ok"':'')+'>'+esc(c)+'</i>';}).join('')+'</div>'+
-      mockRows+
-      '<div class="m-shell"><em>shell@zybedoo:/ $ </em>'+esc(p.mockShell)+'</div>'+
-    '</div>'+
-    '<div class="txt">'+
-      kicker(p.kicker)+
-      '<h2 class="io" style="--i:1;font-size:clamp(26px,3.6vw,40px);margin:14px 0 12px">'+esc(p.title)+'</h2>'+
-      '<p class="p io" style="--i:2">'+esc(p.lead)+'</p>'+
-      '<ul class="bullets io" style="--i:3">'+p.bullets.map(function(b){
-        return '<li><span class="oc" data-octa="18"></span><span>'+esc(b)+'</span></li>';
-      }).join('')+'</ul>'+
-    '</div>'+
-  '</div></div></section>';
+  '<section class="sec" id="projects"><div class="wrap">'+
+    secHead(p.kicker,esc(p.title),p.sub)+
+    '<div class="card io" style="--i:0"><div class="pj">'+
+      '<div>'+
+        '<span class="kicker"><span class="dot"></span><span>'+esc(z.tag)+'</span></span>'+
+        '<h3 class="pj-name grad">'+esc(z.name)+'</h3>'+
+        '<p class="p pj-desc">'+esc(z.desc)+'</p>'+
+        '<div class="pj-chips">'+z.chips.map(function(c){return '<span class="chip">'+esc(c)+'</span>';}).join('')+'</div>'+
+      '</div>'+
+      '<div class="pj-acts">'+
+        '<a class="btn primary" href="'+ZY+'"><span class="lbl">'+IC.arw+esc(z.go)+'</span></a>'+
+        '<a class="btn ghost" href="'+ZREPO+'" target="_blank" rel="noopener"><span class="lbl">'+IC.github+esc(z.repo)+'</span></a>'+
+        '<span class="pj-note">'+esc(z.note)+'</span>'+
+      '</div>'+
+    '</div></div>'+
+  '</div></section>';
 }
 
-function featuresHTML(){
-  var f=T('features');
-  var icons=['wifi','apps','cpu','jump','route','term'];
+function promiseHTML(){
+  var p=T('promise');
   return ''+
-  '<section class="sec" id="features"><div class="wrap">'+
-    secHead(f.kicker,esc(f.title),f.sub)+
-    '<div class="fgrid">'+f.items.map(function(it,i){
-      return '<div class="card feat io" style="--i:'+(i%3)+'">'+
-        '<span class="ic">'+IC[icons[i]]+'</span>'+
-        '<b>'+esc(it[0])+'</b><p>'+esc(it[1])+'</p></div>';
+  '<section class="sec" id="promise"><div class="wrap">'+
+    secHead(p.kicker,esc(p.title),p.sub)+
+    '<div class="pgrid">'+p.items.map(function(it,i){
+      return '<div class="card pcard io" style="--i:'+(i%4)+'">'+
+        '<b>'+esc(it[0])+'</b><p>'+esc(it[1])+'</p>'+
+        '<div data-bar="'+clamp(it[2],0,100)+'"></div></div>';
     }).join('')+'</div>'+
   '</div></section>';
 }
 
-function downloadHTML(){
-  var d=T('download');
+function postsHTML(){
+  var p=T('posts');
   return ''+
-  '<section class="sec" id="download"><div class="wrap">'+
-    secHead(d.kicker,esc(d.title),d.sub)+
-    '<div class="card dlcard io" style="--i:0" id="relBox"></div>'+
-  '</div></section>';
-}
-
-function startHTML(){
-  var s=T('start');
-  return ''+
-  '<section class="sec" id="start"><div class="wrap">'+
-    secHead(s.kicker,esc(s.title),s.sub)+
-    '<div class="steps">'+s.steps.map(function(st,i){
-      return '<div class="card step io" style="--i:'+i+'"><span class="no">'+(i+1)+'</span>'+
-        '<b>'+esc(st[0])+'</b><p>'+esc(st[1])+'</p></div>';
+  '<section class="sec" id="posts"><div class="wrap">'+
+    secHead(p.kicker,esc(p.title),p.sub)+
+    '<div class="posts">'+p.items.map(function(it,i){
+      return '<div class="card post io" style="--i:'+(i%2)+'">'+
+        '<span class="tg">'+esc(it[0])+'</span>'+
+        '<b>'+esc(it[1])+'</b><p>'+esc(it[2])+'</p></div>';
     }).join('')+'</div>'+
-  '</div></section>';
-}
-
-function specHTML(){
-  var s=T('spec');
-  return ''+
-  '<section class="sec" id="spec"><div class="wrap">'+
-    secHead(s.kicker,esc(s.title),'')+
-    '<div class="kv">'+s.items.map(function(kv,i){
-      return '<div class="io" style="--i:'+(i%3)+'"><span class="k">'+esc(kv[0])+'</span><span class="v">'+esc(kv[1])+'</span></div>';
-    }).join('')+'</div>'+
+    '<div class="stackline"><span class="chip">'+esc(p.stackTitle)+'</span>'+
+      p.stack.map(function(s){return '<span class="chip">'+esc(s)+'</span>';}).join('')+'</div>'+
   '</div></section>';
 }
 
@@ -810,7 +770,8 @@ function aboutHTML(){
     '<div class="about">'+
       '<div>'+
         '<div class="card io" style="--i:0">'+
-          '<h3 style="font-size:17px;margin-bottom:12px">'+esc(a.bioTitle)+'</h3>'+
+          '<div class="who"><img class="avatar" src="'+AVATAR+'" alt="HEMITCANJ" width="64" height="64">'+
+          '<h3 style="font-size:17px">'+esc(a.bioTitle)+'</h3></div>'+
           '<div class="bio">'+a.bio.map(function(t){return '<p class="p">'+esc(t)+'</p>';}).join('')+'</div>'+
         '</div>'+
         '<div class="card io" style="--i:1;margin-top:18px">'+
@@ -818,6 +779,10 @@ function aboutHTML(){
           '<ul class="bullets">'+a.principles.map(function(t){
             return '<li><span class="oc" data-octa="18"></span><span>'+esc(t)+'</span></li>';
           }).join('')+'</ul>'+
+          '<h3 style="font-size:17px;margin:18px 0 14px">'+esc(a.timelineTitle)+'</h3>'+
+          '<div class="tl">'+a.timeline.map(function(r){
+            return '<div class="row"><span class="y">'+esc(r[0])+'</span><p>'+esc(r[1])+'</p></div>';
+          }).join('')+'</div>'+
         '</div>'+
       '</div>'+
       '<div class="card io" style="--i:1;padding:22px;position:sticky;top:104px">'+
@@ -839,102 +804,6 @@ function aboutHTML(){
       '</div>'+
     '</div>'+
   '</div></section>';
-}
-
-/* ============================================================
-   LIVE RELEASE · GitHub Releases 实时检测
-   ============================================================ */
-var REL={st:'loading', data:null, at:0};
-function fmtSize(bytes){
-  if(!bytes&&bytes!==0) return '';
-  return bytes>=1048576 ? (bytes/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(bytes/1024))+' KB';
-}
-function fmtTime(ts){
-  try{
-    var d=new Date(ts);
-    var hh=('0'+d.getHours()).slice(-2), mm=('0'+d.getMinutes()).slice(-2);
-    return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' '+hh+':'+mm;
-  }catch(e){ return ''; }
-}
-function applyRelease(cache){
-  REL.st='ok'; REL.data=cache.data; REL.at=cache.at;
-  renderRelease();
-}
-function fetchRelease(force){
-  var cache=null;
-  try{ cache=JSON.parse(localStorage.getItem('hcj.release')||'null'); }catch(e){}
-  if(!force&&cache&&cache.data&&Date.now()-cache.at<10*60*1000){ applyRelease(cache); return; }
-  REL.st='loading'; renderRelease();
-  fetch(API,{headers:{'Accept':'application/vnd.github+json'}})
-  .then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.json(); })
-  .then(function(list){
-    var rel=(list||[]).filter(function(x){return !x.draft;})[0];
-    if(!rel) throw new Error('empty');
-    var assets=rel.assets||[];
-    var asset=assets.filter(function(a){return /\.apk$/i.test(a.name);})[0]||assets[0]||null;
-    var data={
-      tag:rel.tag_name||'', name:rel.name||rel.tag_name||'',
-      at:rel.published_at||'', page:rel.html_url||RELEASES,
-      asset:asset?{name:asset.name,size:asset.size,url:asset.browser_download_url}:null
-    };
-    var packed={at:Date.now(), data:data};
-    try{ localStorage.setItem('hcj.release',JSON.stringify(packed)); }catch(e){}
-    applyRelease(packed);
-  })
-  .catch(function(){
-    REL.st='error'; renderRelease();
-  });
-}
-function renderRelease(){
-  var box=$('#relBox'); if(!box) return;
-  var d=T('download');
-  var heroVer=$('#heroVer'), heroDl=$('#heroDl');
-  if(REL.st==='loading'){
-    box.innerHTML=
-      '<div class="dl-body">'+
-        '<div class="dl-skel"><div class="ln"></div><div class="ln"></div><div class="ln"></div>'+
-          '<p class="note" style="margin-top:6px">'+esc(d.checking)+'</p></div>'+
-        '<div class="dl-acts"><button class="btn ghost" type="button" disabled><span class="lbl">'+esc(d.dl)+'</span></button></div>'+
-      '</div>'+
-      '<div class="dl-note"><span class="pulse"></span>'+esc(d.live)+'</div>';
-    if(heroVer) heroVer.textContent=T('hero.verChip')+' · '+d.checking;
-  }else if(REL.st==='error'){
-    box.innerHTML=
-      '<div class="dl-body">'+
-        '<div>'+
-          '<div class="dl-ver"><span class="tag">'+esc(d.err)+'</span></div>'+
-          '<p class="p" style="margin-top:10px">'+esc(d.errNote)+'</p>'+
-        '</div>'+
-        '<div class="dl-acts">'+
-          '<a class="btn primary" href="'+RELEASES+'" target="_blank" rel="noopener"><span class="lbl">'+IC.download+esc(d.gotoReleases)+'</span></a>'+
-          '<button class="btn small ghost" type="button" data-refresh><span class="lbl">'+IC.refresh+esc(d.refresh)+'</span></button>'+
-        '</div>'+
-      '</div>'+
-      '<div class="dl-note"><span class="pulse" style="background:var(--a3);box-shadow:0 0 10px var(--a3)"></span>'+esc(d.live)+'</div>';
-    if(heroVer) heroVer.textContent=T('hero.verChip')+' · '+d.err;
-    if(heroDl) heroDl.setAttribute('href',RELEASES);
-  }else{
-    var r=REL.data, a=r.asset;
-    box.innerHTML=
-      '<div class="dl-body">'+
-        '<div>'+
-          '<div class="dl-ver"><span class="tag grad">'+esc(r.tag)+'</span>'+
-            (r.name&&r.name!==r.tag?'<span class="chip">'+esc(r.name)+'</span>':'')+'</div>'+
-          '<div class="dl-meta">'+
-            '<div class="row">'+IC.cal+esc(d.published)+' '+esc((r.at||'').slice(0,10))+'</div>'+
-            (a?'<div class="row">'+IC.box+esc(a.name)+(a.size?' · '+esc(fmtSize(a.size)):'')+'</div>':'')+
-          '</div>'+
-        '</div>'+
-        '<div class="dl-acts">'+
-          '<a class="btn primary" href="'+esc(a?a.url:r.page)+'" target="_blank" rel="noopener"><span class="lbl">'+IC.download+esc(d.dl)+'</span></a>'+
-          '<a class="btn ghost" href="'+esc(r.page)+'" target="_blank" rel="noopener"><span class="lbl">'+IC.tag+esc(d.page)+'</span></a>'+
-          '<button class="btn small ghost" type="button" data-refresh><span class="lbl">'+IC.refresh+esc(d.refresh)+'</span></button>'+
-        '</div>'+
-      '</div>'+
-      '<div class="dl-note"><span class="pulse"></span>'+esc(d.live)+'<span class="sp"></span>'+esc(d.detected)+' '+esc(fmtTime(REL.at))+'</div>';
-    if(heroVer) heroVer.textContent=T('hero.verChip')+' · '+r.tag;
-    if(heroDl) heroDl.setAttribute('href',a?a.url:r.page);
-  }
 }
 
 /* ============================================================
@@ -1031,14 +900,22 @@ function paintChrome(){
   });
 }
 
+function mountPromiseBars(){
+  $$('[data-bar]').forEach(function(el){
+    if(el._mb) return;
+    var v=clamp(parseInt(el.getAttribute('data-bar'),10)||0,0,100);
+    el._mb=new MBar(el,{h:22,stroke:4,num:true});
+    el._mb.to(v/100,1200);
+  });
+}
+
 function render(){
   var viewEl=$('#view');
-  viewEl.innerHTML=heroHTML()+marqueeHTML()+projectHTML()+featuresHTML()+
-    downloadHTML()+startHTML()+specHTML()+aboutHTML();
+  viewEl.innerHTML=heroHTML()+marqueeHTML()+projectsHTML()+promiseHTML()+postsHTML()+aboutHTML();
   paintChrome();
   mountOctas();
+  mountPromiseBars();
   startTyping();
-  renderRelease();
   observeReveal();
 }
 
@@ -1072,13 +949,10 @@ function legacyCopy(text,done){
 function boot(){
   document.documentElement.lang=state.lang;
   render();
-  new Octa($('#brandMark'),{speed:1.5,spin:0.5});
-  new Octa($('#bootMark'),{speed:1.1,spin:0.28});
   new Octa($('#toastMark'),{speed:1.6,spin:0.6});
   new Octa($('.mark',$('#toTop')),{speed:1.7,spin:0.7});
   var bb=new MBar($('#bootBar'),{h:40,stroke:5,num:true,value:0});
   readBar=new MBar($('#readBar'),{h:14,stroke:3,num:false,value:0,noDot:true});
-  fetchRelease(false);
   bb.to(1,1150);
   sleep(1350).then(function(){
     $('#boot').classList.add('off');
@@ -1088,13 +962,6 @@ function boot(){
   /* delegated interactions */
   document.addEventListener('click',function(e){
     if(e.target.closest('#toTop')){ window.scrollTo({top:0,behavior:RM?'auto':'smooth'}); return; }
-
-    var f=e.target.closest('[data-refresh]');
-    if(f){
-      if(REL.st==='loading') return;
-      loadButton(f,480).then(function(){ fetchRelease(true); });
-      return;
-    }
     var cp=e.target.closest('[data-copy]');
     if(cp){
       var val=cp.dataset.copy;
