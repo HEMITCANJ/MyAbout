@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="HEMITCANJ — indie developer. Free, safe, open-source apps for AiBangOS and Zuoyebang study machines.">
-<meta name="theme-color" content="#07080f">
-<title>HEMITCANJ · AiBangOS / 作业帮学习机 开源应用</title>
+<meta name="description" content="Z-BEDOO — 图形化 ADB 调试工具，为 AiBangOS / 作业帮学习机而做。无线调试配对、应用管理、系统信息、ADB Shell，无需 Root。">
+<meta name="theme-color" content="#f7f5ff">
+<title>HEMITCANJ · Z-BEDOO — AiBangOS 图形化 ADB 调试工具</title>
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap">
 <link rel="stylesheet" href="styles.css">
@@ -37,17 +37,20 @@
   </div>
 </div>
 
-<!-- ===== header ===== -->
-<header class="site">
-  <div class="wrap nav">
-    <a class="brand" href="#/home" data-nav="/home">
+<!-- scroll reading bar sits on the top edge -->
+<div class="readwrap"><div class="mbar readbar" id="readBar"></div></div>
+
+<!-- ===== floating pill nav ===== -->
+<header class="topbar">
+  <div class="navpill">
+    <a class="brand" href="#home">
       <span class="mark" id="brandMark"></span>
       <span class="bn">HEMITCANJ</span>
       <span class="bt" id="brandTag"></span>
     </a>
     <nav class="navlinks" id="navLinks" aria-label="main"></nav>
     <div class="nav-right">
-      <button class="langbtn" id="langBtn" type="button" aria-haspopup="true" aria-expanded="false">
+      <button class="langbtn" id="langBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="language">
         <svg class="glob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
           <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/>
         </svg>
@@ -55,7 +58,6 @@
       </button>
     </div>
   </div>
-  <div class="wrap" style="padding:0"><div class="mbar readbar" id="readBar"></div></div>
 </header>
 
 <div class="langmenu" id="langMenu" role="menu" aria-label="language">
@@ -64,19 +66,11 @@
 </div>
 
 <!-- ===== stage ===== -->
-<div class="stage">
-  <main class="view wrap" id="view"></main>
-  <div class="rloader" id="rloader">
-    <div class="box">
-      <span class="mark" id="routeMark"></span>
-      <div class="mbar" id="routeBar"></div>
-      <span class="rt" id="routeText"></span>
-    </div>
-  </div>
-</div>
+<main class="view" id="view"></main>
 
 <footer class="site">
   <div class="wrap">
+    <div class="fgrid" id="footCards"></div>
     <div class="fr">
       <span class="fl" id="footLine"></span>
       <span class="fc" id="footRights"></span>
@@ -88,10 +82,6 @@
 </footer>
 
 <button class="totop" id="toTop" type="button" aria-label="top"><span class="mark"></span></button>
-
-<div class="modal" id="modal" role="dialog" aria-modal="true">
-  <div class="sheet" id="sheet"></div>
-</div>
 
 <div class="toast" id="toast"><span class="oc" id="toastMark"></span><span id="toastText"></span></div>
 
