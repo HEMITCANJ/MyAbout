@@ -1040,10 +1040,13 @@ function fetchHistory(force){
     applyHistory(packed);
   }).catch(function(){ HIST.st='error'; renderHistory(); });
 }
-function histRow(r,i){
+function histRow(r,i,ver){
+  var tagHtml=ver
+    ? '<a class="tag grad" href="version.html?version='+ver+'">'+esc(r.tag)+'</a>'
+    : '<span class="tag grad">'+esc(r.tag)+'</span>';
   return '<div class="hrow" style="--i:'+i+'">'+
     '<div class="h-main">'+
-      '<div class="h-ver"><span class="tag grad">'+esc(r.tag)+'</span>'+
+      '<div class="h-ver">'+tagHtml+
         (i===0?'<span class="chip">'+esc(T('history.latest'))+'</span>':'')+
         (r.pre?'<span class="chip">'+esc(T('history.pre'))+'</span>':'')+
         (r.name&&r.name!==r.tag?'<span class="chip">'+esc(r.name)+'</span>':'')+'</div>'+
@@ -1079,11 +1082,15 @@ function renderHistory(){
     if(!list.length){
       box.innerHTML='<div class="h-empty"><p class="p">'+esc(h.empty)+'</p></div>';
     }else{
+      // ordinal by publish order: oldest published = 1
+      var ord={};
+      list.slice().sort(function(a,b){return new Date(a.at)-new Date(b.at);})
+        .forEach(function(r,idx){ ord[r.tag]=idx+1; });
       box.innerHTML='<div class="h-count">'+
         '<b>'+esc(h.count.replace('{n}',list.length))+'</b><span class="sp"></span>'+
         '<span class="note">'+esc(h.detected)+' '+esc(fmtTime(HIST.at))+'</span>'+
         '<button class="btn small ghost" type="button" data-hrefresh><span class="lbl">'+IC.refresh+esc(h.refresh)+'</span></button>'+
-        '</div>'+list.map(histRow).join('');
+        '</div>'+list.map(function(r,i){return histRow(r,i,ord[r.tag]);}).join('');
     }
   }
 }
