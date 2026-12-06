@@ -500,7 +500,7 @@ function detailHTML(){
 
   return '<div class="card vwrap">'+
     '<div class="vd-head">'+
-      '<img class="vicon" src="'+ICON+'" alt="ZYBEDOO" width="64" height="64">'+
+      '<img class="vicon" src="'+ICON+'" alt="ZYBEDOO" width="64" height="64" loading="lazy" decoding="async">'+
       '<div class="vd-tags"><span class="tag grad">'+esc(r.tag||('v'+state.version))+'</span>'+badges+'</div>'+
       '<span class="sp"></span>'+
       '<a class="btn ghost small" href="'+esc(r.page)+'" target="_blank" rel="noopener"><span class="lbl">'+IC.arw+esc(u.openPage)+'</span></a>'+
@@ -520,16 +520,27 @@ function detailHTML(){
   '</div>';
 }
 
-function renderView(){
-  $('#view').innerHTML=heroHTML()+detailHTML();
-  var sel=$('#selBox');
-  if(sel) sel.innerHTML=selectorHTML();
-  // keep the selected chip centred when there are many versions
+function centerChip(){
   var c=$('.vchips'), chip=$('.vchip.on');
   if(c&&chip&&c.scrollWidth>c.clientWidth+4){
     var cr=c.getBoundingClientRect(), sr=chip.getBoundingClientRect();
     c.scrollLeft+=(sr.left-cr.left)-(cr.width-sr.width)/2;
   }
+}
+function injectSelector(){
+  var sel=$('#selBox');
+  if(sel) sel.innerHTML=selectorHTML();
+}
+/* selection only rebuilds the detail card — hero/chips stay put */
+function renderDetail(){
+  var d=$('#detailBox');
+  if(d){ d.innerHTML=detailHTML(); return; }
+  renderView();
+}
+function renderView(){
+  $('#view').innerHTML=heroHTML()+'<div id="detailBox">'+detailHTML()+'</div>';
+  injectSelector();
+  centerChip();
 }
 
 /* ============================================================
@@ -542,7 +553,9 @@ function selectVersion(n){
   setParam(n);
   state.warned=false;
   state.version=n;
-  renderView();
+  injectSelector();
+  centerChip();
+  renderDetail();
 }
 
 function setLang(code){

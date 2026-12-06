@@ -9,6 +9,8 @@
 .vhero .sub{color:var(--ink3);font-size:14px;max-width:56ch}
 
 /* ---------- version selector (ordinal chips) ---------- */
+/* nav brand icon — without this the 512px source image blows up the pill */
+.brand .bavatar{width:30px;height:30px;border-radius:50%;flex:0 0 auto;display:block}
 .vsel{display:grid;gap:10px;justify-items:center;margin-top:26px;width:100%}
 .vrow{display:flex;align-items:center;justify-content:space-between;gap:12px;
   width:100%;max-width:820px;padding:0 4px}
@@ -93,6 +95,7 @@ html[data-theme="night"] .vskel .ln{
 
 @media (max-width:720px){
   .vhero{padding:112px 0 0}
+  .brand .bavatar{width:26px;height:26px}
   .vrow,.vchips{max-width:100%}
   .vd-meta{grid-template-columns:1fr}
   .vasset{grid-template-columns:auto 1fr;grid-template-rows:auto auto}

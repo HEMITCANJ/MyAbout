@@ -496,6 +496,12 @@ function colourTick(t){
    8 vertices; the horizontal radius collapses to a sliver, so the
    regular octagon folds into a two-sided shape and unfolds again.
    ============================================================ */
+/* ---------- visibility culling: off-screen engines cost nothing ---------- */
+var visIO=('IntersectionObserver' in window)?new IntersectionObserver(function(es){
+  var i,e;
+  for(i=0;i<es.length;i++){ e=es[i].target._eng; if(e) e.vis=es[i].isIntersecting; }
+},{rootMargin:'140px'}):null;
+
 var octas=[];
 function Octa(el,opt){
   opt=opt||{};
@@ -511,6 +517,8 @@ function Octa(el,opt){
     '<polygon class="oc-poly" points=""/><polygon class="oc-in" points=""/>'+
     '<circle class="oc-core" cx="0" cy="0" r="4"/></svg>';
   this.poly=$('.oc-poly',el); this.inner=$('.oc-in',el); this.core=$('.oc-core',el);
+  this.vis=true; el._eng=this;
+  if(visIO) try{visIO.observe(el);}catch(e){}
   octas.push(this); this.update(0);
 }
 Octa.prototype.points=function(s,rot,R){
@@ -569,6 +577,8 @@ function MBar(host,opt){
     this.ro=new ResizeObserver(function(){ self.w=Math.max(60,self.host.clientWidth||60); self.sync(); });
     try{this.ro.observe(host);}catch(e){}
   }
+  this.vis=true; host._eng=this;
+  if(visIO) try{visIO.observe(host);}catch(e){}
 }
 MBar.prototype.sync=function(){
   this.svg.setAttribute('viewBox','0 0 '+this.w+' '+this.h);
@@ -641,8 +651,8 @@ function frame(now){
   var t=(now-t0)/1000;
   colourTick(t);
   var i;
-  for(i=0;i<octas.length;i++) octas[i].update(t);
-  for(i=0;i<bars.length;i++) bars[i].update(t);
+  for(i=0;i<octas.length;i++) if(octas[i].vis) octas[i].update(t);
+  for(i=0;i<bars.length;i++) if(bars[i].vis) bars[i].update(t);
   if(++pruneTick%90===0) prune();
   requestAnimationFrame(frame);
 }
