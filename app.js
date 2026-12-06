@@ -123,6 +123,7 @@ D['zh-CN']={
   footer:{
     line:'HEMITCANJ · 独立开发者 · AiBangOS / 作业帮学习机应用开源站',
     rights:'内容以 CC-BY-4.0 发布 · 代码以各自仓库许可证发布 · 无追踪 · 无 Cookie',
+    styleRef:'风格参考', switchRef:'昼夜开关来自',
     cards:[['GitHub 主页','github.com/HEMITCANJ'],['Z-BEDOO 项目','zybedoo.html'],['主要邮箱','AiBangOS@protonmail.com'],['备用邮箱','wh_a_tian@outlook.com']]
   }
 };
@@ -200,6 +201,7 @@ D['zh-TW']={
   footer:{
     line:'HEMITCANJ · 獨立開發者 · AiBangOS / 作業幫學習機應用開源站',
     rights:'內容以 CC-BY-4.0 發布 · 程式碼以各自倉庫授權發布 · 無追蹤 · 無 Cookie',
+    styleRef:'風格參考', switchRef:'晝夜開關來自',
     cards:[['GitHub 主頁','github.com/HEMITCANJ'],['Z-BEDOO 專案','zybedoo.html'],['主要信箱','AiBangOS@protonmail.com'],['備用信箱','wh_a_tian@outlook.com']]
   }
 };
@@ -277,6 +279,7 @@ D['en']={
   footer:{
     line:'HEMITCANJ · indie developer · open-source apps for AiBangOS / Zuoyebang study machines',
     rights:'Text under CC-BY-4.0 · code under each repository licence · no tracking · no cookies',
+    styleRef:'Style inspired by', switchRef:'Day/night switch by',
     cards:[['GitHub','github.com/HEMITCANJ'],['Z-BEDOO project','zybedoo.html'],['Primary e-mail','AiBangOS@protonmail.com'],['Backup e-mail','wh_a_tian@outlook.com']]
   }
 };
@@ -354,6 +357,7 @@ D['ru']={
   footer:{
     line:'HEMITCANJ · независимый разработчик · открытые приложения для AiBangOS и учебных планшетов Zuoyebang',
     rights:'Текст под CC-BY-4.0 · код под лицензией репозитория · без отслеживания · без cookies',
+    styleRef:'Стиль вдохновлён', switchRef:'Переключатель дня и ночи от',
     cards:[['GitHub','github.com/HEMITCANJ'],['Проект Z-BEDOO','zybedoo.html'],['Основная почта','AiBangOS@protonmail.com'],['Запасная почта','wh_a_tian@outlook.com']]
   }
 };
@@ -431,6 +435,7 @@ D['ja']={
   footer:{
     line:'HEMITCANJ · 個人開発者 · AiBangOS / 作业帮学習端末向けオープンソースアプリ',
     rights:'本文は CC-BY-4.0 · コードは各リポジトリのライセンス · 追跡なし · Cookie なし',
+    styleRef:'スタイル参考', switchRef:'昼夜切替スイッチ出典',
     cards:[['GitHub','github.com/HEMITCANJ'],['Z-BEDOO プロジェクト','zybedoo.html'],['メイン メール','AiBangOS@protonmail.com'],['サブ メール','wh_a_tian@outlook.com']]
   }
 };
@@ -460,7 +465,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
    hue drifts on three long, mutually-prime periods so the
    palette never repeats noticeably and never snaps.
    ============================================================ */
-var root=document.documentElement, lastHue=-99, lastColourT=-1e9;
+var root=document.documentElement, lastHue=-99, lastColourT=-1e9, isNight=false;
 function colourTick(t){
   if(t-lastColourT<0.12) return;               // ~8Hz: drift periods are 19-40s, per-frame writes would restyle the whole document
   lastColourT=t;
@@ -476,13 +481,14 @@ function colourTick(t){
   s.setProperty('--h2',h2.toFixed(2));
   s.setProperty('--h3',h3.toFixed(2));
   s.setProperty('--sat',sa.toFixed(2));
-  s.setProperty('--a1','hsl('+h1.toFixed(2)+' '+sa.toFixed(2)+'% 62%)');
-  s.setProperty('--a1b','hsl('+h1.toFixed(2)+' '+sa.toFixed(2)+'% 52%)');
-  s.setProperty('--a2','hsl('+h2.toFixed(2)+' '+sa.toFixed(2)+'% 46%)');
-  s.setProperty('--a3','hsl('+h3.toFixed(2)+' 84% 62%)');
-  s.setProperty('--a1w','hsl('+h1.toFixed(2)+' '+sa.toFixed(2)+'% 62% / .14)');
-  s.setProperty('--a2w','hsl('+h2.toFixed(2)+' '+sa.toFixed(2)+'% 46% / .12)');
-  s.setProperty('--a3w','hsl('+h3.toFixed(2)+' 84% 62% / .11)');
+  var lo=isNight?5:0;
+  s.setProperty('--a1','hsl('+h1.toFixed(2)+' '+sa.toFixed(2)+'% '+(62+lo)+'%)');
+  s.setProperty('--a1b','hsl('+h1.toFixed(2)+' '+sa.toFixed(2)+'% '+(52+lo)+'%)');
+  s.setProperty('--a2','hsl('+h2.toFixed(2)+' '+sa.toFixed(2)+'% '+(46+lo)+'%)');
+  s.setProperty('--a3','hsl('+h3.toFixed(2)+' 84% '+(62+lo)+'%)');
+  s.setProperty('--a1w','hsl('+h1.toFixed(2)+' '+sa.toFixed(2)+'% '+(62+lo)+'% / .14)');
+  s.setProperty('--a2w','hsl('+h2.toFixed(2)+' '+sa.toFixed(2)+'% '+(46+lo)+'% / .12)');
+  s.setProperty('--a3w','hsl('+h3.toFixed(2)+' 84% '+(62+lo)+'% / .11)');
 }
 
 /* ============================================================
@@ -641,6 +647,29 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+/* ============================================================
+   day / night theme (switch: Uiverse.io · uiverse-astronaut)
+   ============================================================ */
+function applyTheme(t){
+  isNight=(t==='night');
+  document.documentElement.setAttribute('data-theme',isNight?'night':'day');
+  var m=document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute('content',isNight?'#0e0824':'#f7f5ff');
+  var cb=$('#themeToggle'); if(cb) cb.checked=isNight;
+  lastHue=-99;
+}
+function initTheme(){
+  var t=null;
+  try{ t=localStorage.getItem('hcj.theme'); }catch(e){}
+  if(t!=='night'&&t!=='day') t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'night':'day';
+  applyTheme(t);
+}
+function toggleTheme(){
+  var t=isNight?'day':'night';
+  applyTheme(t);
+  try{ localStorage.setItem('hcj.theme',t); }catch(e){}
+}
 
 /* ============================================================
    UI helpers
@@ -873,6 +902,8 @@ function paintChrome(){
   $('#langTitle').textContent=T('langTitle');
   $('#footLine').textContent=T('footer.line');
   $('#footRights').textContent=T('footer.rights');
+  $('#styleRef').textContent=T('footer.styleRef');
+  $('#switchRef').textContent=T('footer.switchRef');
   $('#navLinks').innerHTML=T('nav').map(function(m){
     return '<a class="nlink" href="'+m[0]+'">'+esc(m[1])+'</a>';
   }).join('');
@@ -948,6 +979,7 @@ function legacyCopy(text,done){
 
 function boot(){
   document.documentElement.lang=state.lang;
+  initTheme();
   render();
   new Octa($('#toastMark'),{speed:1.6,spin:0.6});
   new Octa($('.mark',$('#toTop')),{speed:1.7,spin:0.7});
@@ -981,6 +1013,9 @@ function boot(){
     }
     if(!e.target.closest('.langmenu')){ $('#langMenu').classList.remove('on'); $('#langBtn').setAttribute('aria-expanded','false'); }
   });
+
+  var tg=$('#themeToggle');
+  if(tg) tg.addEventListener('change',toggleTheme);
 
   document.addEventListener('keydown',function(e){
     if(e.key==='Escape'){ $('#langMenu').classList.remove('on'); }
