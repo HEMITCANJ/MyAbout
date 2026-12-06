@@ -145,6 +145,7 @@ h1,h2,h3,h4{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.14}
   transition:border-color var(--dur),color var(--dur),transform .3s var(--ease);
 }
 .langbtn:hover{color:var(--a1);border-color:var(--a1);transform:translateY(-1px)}
+.langbtn.on{color:var(--a1);border-color:var(--a1);box-shadow:0 0 0 3px var(--a1w)}
 .langbtn .glob{width:19px;height:19px}
 .langbtn .cv{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .langmenu{

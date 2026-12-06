@@ -36,6 +36,19 @@ var LANGS=[
   {code:'ja',   native:'日本語',   sub:'Japanese'}
 ];
 
+/* ---------- download proxy (gh-proxy) ---------- */
+var PROXY_V4='https://v4.gh-proxy.org/';
+var proxyMode='';
+try{ proxyMode=localStorage.getItem('hcj.proxy')||''; }catch(e){}
+function proxied(url){
+  if(proxyMode!=='v4'||!url||!/^https?:\/\//i.test(url)) return url;
+  return PROXY_V4+url;
+}
+function setProxy(mode){
+  proxyMode=mode;
+  try{ localStorage.setItem('hcj.proxy',mode); }catch(e){}
+}
+
 /* ---------- inline icons (original, stroke 1.8) ---------- */
 function svg(inner,vb){return '<svg viewBox="'+(vb||'0 0 24 24')+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';}
 var IC={
@@ -63,6 +76,7 @@ D['zh-CN']={
   brand:{tag:'独立开发者 · 开源'},
   boot:{tip:'Z-BEDOO · 为 AiBangOS 与作业帮学习机而做'},
   langTitle:'界面语言',
+  proxy:{title:'下载代理',none:'不使用代理',v4:'gh-proxy · Cloudflare (v4)'},
   nav:[['index.html','博客'],['#project','项目'],['#features','功能'],['#download','下载'],['#history','历史版本'],['#start','快速开始'],['#about','关于']],
   hero:{
     badge:'开源 · AiBangOS 生态', t1:'Z-BEDOO',
@@ -149,6 +163,7 @@ D['zh-TW']={
   brand:{tag:'獨立開發者 · 開源'},
   boot:{tip:'Z-BEDOO · 為 AiBangOS 與作業幫學習機而做'},
   langTitle:'介面語言',
+  proxy:{title:'下載代理',none:'不使用代理',v4:'gh-proxy · Cloudflare (v4)'},
   nav:[['index.html','部落格'],['#project','專案'],['#features','功能'],['#download','下載'],['#history','歷史版本'],['#start','快速開始'],['#about','關於']],
   hero:{
     badge:'開源 · AiBangOS 生態', t1:'Z-BEDOO',
@@ -235,6 +250,7 @@ D['en']={
   brand:{tag:'Indie dev · Open source'},
   boot:{tip:'Z-BEDOO · built for AiBangOS & Zuoyebang study machines'},
   langTitle:'Interface language',
+  proxy:{title:'Download proxy',none:'No proxy',v4:'gh-proxy · Cloudflare (v4)'},
   nav:[['index.html','Blog'],['#project','Project'],['#features','Features'],['#download','Download'],['#history','Release history'],['#start','Quick start'],['#about','About']],
   hero:{
     badge:'Open source · AiBangOS', t1:'Z-BEDOO',
@@ -321,6 +337,7 @@ D['ru']={
   brand:{tag:'Инди-разработчик · Open source'},
   boot:{tip:'Z-BEDOO · для AiBangOS и учебных планшетов Zuoyebang'},
   langTitle:'Язык интерфейса',
+  proxy:{title:'Прокси загрузок',none:'Без прокси',v4:'gh-proxy · Cloudflare (v4)'},
   nav:[['index.html','Блог'],['#project','Проект'],['#features','Функции'],['#download','Скачать'],['#history','История релизов'],['#start','Быстрый старт'],['#about','Обо мне']],
   hero:{
     badge:'Open source · AiBangOS', t1:'Z-BEDOO',
@@ -407,6 +424,7 @@ D['ja']={
   brand:{tag:'個人開発者 · オープンソース'},
   boot:{tip:'Z-BEDOO · AiBangOS と作业帮学習端末のための'},
   langTitle:'表示言語',
+  proxy:{title:'ダウンロードプロキシ',none:'プロキシなし',v4:'gh-proxy · Cloudflare (v4)'},
   nav:[['index.html','ブログ'],['#project','プロジェクト'],['#features','機能'],['#download','ダウンロード'],['#history','リリース履歴'],['#start','クイックスタート'],['#about','概要']],
   hero:{
     badge:'オープンソース · AiBangOS', t1:'Z-BEDOO',
@@ -997,14 +1015,14 @@ function renderRelease(){
           '</div>'+
         '</div>'+
         '<div class="dl-acts">'+
-          '<a class="btn primary" href="'+esc(a?a.url:r.page)+'" target="_blank" rel="noopener"><span class="lbl">'+IC.download+esc(d.dl)+'</span></a>'+
+          '<a class="btn primary" href="'+esc(a?proxied(a.url):r.page)+'" target="_blank" rel="noopener"><span class="lbl">'+IC.download+esc(d.dl)+'</span></a>'+
           '<a class="btn ghost" href="'+esc(r.page)+'" target="_blank" rel="noopener"><span class="lbl">'+IC.tag+esc(d.page)+'</span></a>'+
           '<button class="btn small ghost" type="button" data-refresh><span class="lbl">'+IC.refresh+esc(d.refresh)+'</span></button>'+
         '</div>'+
       '</div>'+
       '<div class="dl-note"><span class="pulse"></span>'+esc(d.live)+'<span class="sp"></span>'+esc(d.detected)+' '+esc(fmtTime(REL.at))+'</div>';
     if(heroVer) heroVer.textContent=T('hero.verChip')+' · '+r.tag;
-    if(heroDl) heroDl.setAttribute('href',a?a.url:r.page);
+    if(heroDl) heroDl.setAttribute('href',a?proxied(a.url):r.page);
   }
 }
 
@@ -1064,7 +1082,7 @@ function histRow(r,i,ver){
     '</div>'+
     '<div class="h-assets">'+
       r.assets.map(function(a){
-        return '<a class="achip" href="'+esc(a.url)+'" target="_blank" rel="noopener">'+IC.download+
+        return '<a class="achip" href="'+esc(proxied(a.url))+'" target="_blank" rel="noopener">'+IC.download+
           '<span>'+esc(a.name)+'</span>'+(a.size?'<em>'+esc(fmtSize(a.size))+'</em>':'')+'</a>';
       }).join('')+
       '<a class="achip page" href="'+esc(r.page)+'" target="_blank" rel="noopener">'+IC.tag+'<span>'+esc(T('history.page'))+'</span></a>'+
@@ -1192,7 +1210,28 @@ function paintChrome(){
   }).join('');
   var cur=LANGS.filter(function(l){return l.code===state.lang;})[0]||LANGS[0];
   $('#langCur').textContent=cur.native;
-  $$('.langitem').forEach(function(b){
+  $('#proxyTitle').textContent=T('proxy.title');
+  $('#proxyCur').textContent=proxyMode==='v4'?T('proxy.v4'):T('proxy.none');
+  $('#proxyBtn').setAttribute('aria-label',T('proxy.title'));
+  $('#proxyBtn').classList.toggle('on',proxyMode==='v4');
+  $('#proxyItems').innerHTML=[['','proxy.none'],['v4','proxy.v4']].map(function(o){
+    return '<button type="button" class="langitem'+(proxyMode===o[0]?' on':'')+'" data-proxy="'+o[0]+'" role="menuitem">'+
+      '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">'+
+      '<path d="M4 12.6l5 5L20 6.6"/></svg>'+
+      '<span class="nm">'+esc(T(o[1]))+'</span></button>';
+  }).join('');
+  $$('.langitem[data-proxy]').forEach(function(b){
+    b.addEventListener('click',function(){
+      $('#proxyMenu').classList.remove('on');
+      $('#proxyBtn').setAttribute('aria-expanded','false');
+      if(b.dataset.proxy!==proxyMode){
+        setProxy(b.dataset.proxy);
+        paintChrome();
+        renderRelease(); renderHistory();
+      }
+    });
+  });
+  $$('.langitem[data-lang]').forEach(function(b){
     b.addEventListener('click',function(){
       $('#langMenu').classList.remove('on');
       $('#langBtn').setAttribute('aria-expanded','false');
@@ -1285,20 +1324,34 @@ function boot(){
       });
       return;
     }
+    var pb=e.target.closest('#proxyBtn');
+    if(pb){
+      var pm=$('#proxyMenu'); var pon=pm.classList.toggle('on');
+      pb.setAttribute('aria-expanded',pon?'true':'false');
+      if(pon){ $('#langMenu').classList.remove('on'); $('#langBtn').setAttribute('aria-expanded','false'); }
+      return;
+    }
     var lb=e.target.closest('#langBtn');
     if(lb){
       var m=$('#langMenu'); var on=m.classList.toggle('on');
       lb.setAttribute('aria-expanded',on?'true':'false');
+      if(on){ $('#proxyMenu').classList.remove('on'); $('#proxyBtn').setAttribute('aria-expanded','false'); }
       return;
     }
-    if(!e.target.closest('.langmenu')){ $('#langMenu').classList.remove('on'); $('#langBtn').setAttribute('aria-expanded','false'); }
+    if(!e.target.closest('.langmenu')){
+      $('#langMenu').classList.remove('on'); $('#langBtn').setAttribute('aria-expanded','false');
+      $('#proxyMenu').classList.remove('on'); $('#proxyBtn').setAttribute('aria-expanded','false');
+    }
   });
 
   var tg=$('#themeToggle');
   if(tg) tg.addEventListener('change',toggleTheme);
 
   document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'){ $('#langMenu').classList.remove('on'); }
+    if(e.key==='Escape'){
+      $('#langMenu').classList.remove('on'); $('#langBtn').setAttribute('aria-expanded','false');
+      $('#proxyMenu').classList.remove('on'); $('#proxyBtn').setAttribute('aria-expanded','false');
+    }
   });
 
   var scrollQueued=false;

@@ -26,6 +26,19 @@ var LANGS=[
   {code:'ja',   native:'日本語',   sub:'Japanese'}
 ];
 
+/* ---------- download proxy (gh-proxy) ---------- */
+var PROXY_V4='https://v4.gh-proxy.org/';
+var proxyMode='';
+try{ proxyMode=localStorage.getItem('hcj.proxy')||''; }catch(e){}
+function proxied(url){
+  if(proxyMode!=='v4'||!url||!/^https?:\/\//i.test(url)) return url;
+  return PROXY_V4+url;
+}
+function setProxy(mode){
+  proxyMode=mode;
+  try{ localStorage.setItem('hcj.proxy',mode); }catch(e){}
+}
+
 /* ---------- inline icons (original, stroke 1.8) ---------- */
 function svg(inner){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';}
 var IC={
@@ -43,6 +56,7 @@ var D={};
 D['zh-CN']={
   brand:{tag:'版本详情'},
   langTitle:'界面语言',
+  proxy:{title:'下载代理',none:'不使用代理',v4:'gh-proxy · Cloudflare (v4)'},
   nav:[['index.html','博客'],['zybedoo.html','ZYBEDOO'],['zybedoo.html#history','历史版本']],
   ui:{
     kicker:'实时 · GitHub Releases', title:'ZYBEDOO 版本详情',
@@ -69,6 +83,7 @@ D['zh-CN']={
 D['zh-TW']={
   brand:{tag:'版本詳情'},
   langTitle:'介面語言',
+  proxy:{title:'下載代理',none:'不使用代理',v4:'gh-proxy · Cloudflare (v4)'},
   nav:[['index.html','部落格'],['zybedoo.html','ZYBEDOO'],['zybedoo.html#history','歷史版本']],
   ui:{
     kicker:'即時 · GitHub Releases', title:'ZYBEDOO 版本詳情',
@@ -95,6 +110,7 @@ D['zh-TW']={
 D['en']={
   brand:{tag:'Version detail'},
   langTitle:'Interface language',
+  proxy:{title:'Download proxy',none:'No proxy',v4:'gh-proxy · Cloudflare (v4)'},
   nav:[['index.html','Blog'],['zybedoo.html','ZYBEDOO'],['zybedoo.html#history','Release history']],
   ui:{
     kicker:'Live · GitHub Releases', title:'ZYBEDOO version detail',
@@ -121,6 +137,7 @@ D['en']={
 D['ru']={
   brand:{tag:'Детали версии'},
   langTitle:'Язык интерфейса',
+  proxy:{title:'Прокси загрузок',none:'Без прокси',v4:'gh-proxy · Cloudflare (v4)'},
   nav:[['index.html','Блог'],['zybedoo.html','ZYBEDOO'],['zybedoo.html#history','История релизов']],
   ui:{
     kicker:'Онлайн · GitHub Releases', title:'Детали версии ZYBEDOO',
@@ -147,6 +164,7 @@ D['ru']={
 D['ja']={
   brand:{tag:'バージョン詳細'},
   langTitle:'表示言語',
+  proxy:{title:'ダウンロードプロキシ',none:'プロキシなし',v4:'gh-proxy · Cloudflare (v4)'},
   nav:[['index.html','ブログ'],['zybedoo.html','ZYBEDOO'],['zybedoo.html#history','リリース履歴']],
   ui:{
     kicker:'ライブ · GitHub Releases', title:'ZYBEDOO バージョン詳細',
@@ -416,7 +434,28 @@ function paintChrome(){
   }).join('');
   var cur=LANGS.filter(function(l){return l.code===state.lang;})[0]||LANGS[0];
   $('#langCur').textContent=cur.native;
-  $$('.langitem').forEach(function(b){
+  $('#proxyTitle').textContent=T('proxy.title');
+  $('#proxyCur').textContent=proxyMode==='v4'?T('proxy.v4'):T('proxy.none');
+  $('#proxyBtn').setAttribute('aria-label',T('proxy.title'));
+  $('#proxyBtn').classList.toggle('on',proxyMode==='v4');
+  $('#proxyItems').innerHTML=[['','proxy.none'],['v4','proxy.v4']].map(function(o){
+    return '<button type="button" class="langitem'+(proxyMode===o[0]?' on':'')+'" data-proxy="'+o[0]+'" role="menuitem">'+
+      '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">'+
+      '<path d="M4 12.6l5 5L20 6.6"/></svg>'+
+      '<span class="nm">'+esc(T(o[1]))+'</span></button>';
+  }).join('');
+  $$('.langitem[data-proxy]').forEach(function(b){
+    b.addEventListener('click',function(){
+      $('#proxyMenu').classList.remove('on');
+      $('#proxyBtn').setAttribute('aria-expanded','false');
+      if(b.dataset.proxy!==proxyMode){
+        setProxy(b.dataset.proxy);
+        paintChrome();
+        renderDetail();
+      }
+    });
+  });
+  $$('.langitem[data-lang]').forEach(function(b){
     b.addEventListener('click',function(){
       $('#langMenu').classList.remove('on');
       $('#langBtn').setAttribute('aria-expanded','false');
@@ -487,7 +526,7 @@ function detailHTML(){
           '<span class="ic">'+IC.box+'</span>'+
           '<span class="nm">'+esc(a.name)+'</span>'+
           '<span class="sz">'+esc(fmtSize(a.size))+'</span>'+
-          '<a class="btn small ghost" href="'+esc(a.url)+'" target="_blank" rel="noopener"><span class="lbl">'+IC.download+'</span></a>'+
+          '<a class="btn small ghost" href="'+esc(proxied(a.url))+'" target="_blank" rel="noopener"><span class="lbl">'+IC.download+'</span></a>'+
         '</div>';
       }).join('')+'</div>'
     : '<div class="vassets"><div class="vasset"><span class="ic">'+IC.box+'</span>'+
@@ -591,19 +630,32 @@ function boot(){
     if(rf){ failCount=0; fetchVersions(true); startPoll(); return; }
     var tg=e.target.closest('#themeToggle')||e.target.closest('.bloom-switch');
     if(tg){ return; } // handled by change listener below
+    var pb=e.target.closest('#proxyBtn');
+    if(pb){
+      var pm=$('#proxyMenu'); var pon=pm.classList.toggle('on');
+      pb.setAttribute('aria-expanded',pon?'true':'false');
+      if(pon){ $('#langMenu').classList.remove('on'); $('#langBtn').setAttribute('aria-expanded','false'); }
+      return;
+    }
     var lb=e.target.closest('#langBtn');
     if(lb){
       var mn=$('#langMenu'); var on=mn.classList.toggle('on');
       lb.setAttribute('aria-expanded',on?'true':'false');
+      if(on){ $('#proxyMenu').classList.remove('on'); $('#proxyBtn').setAttribute('aria-expanded','false'); }
       return;
     }
     if(!e.target.closest('.langmenu')){
       $('#langMenu').classList.remove('on');
       $('#langBtn').setAttribute('aria-expanded','false');
+      $('#proxyMenu').classList.remove('on');
+      $('#proxyBtn').setAttribute('aria-expanded','false');
     }
   });
   document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'){ $('#langMenu').classList.remove('on'); }
+    if(e.key==='Escape'){
+      $('#langMenu').classList.remove('on'); $('#langBtn').setAttribute('aria-expanded','false');
+      $('#proxyMenu').classList.remove('on'); $('#proxyBtn').setAttribute('aria-expanded','false');
+    }
   });
   var tgEl=$('#themeToggle');
   if(tgEl) tgEl.addEventListener('change',toggleTheme);

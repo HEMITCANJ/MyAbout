@@ -49,6 +49,13 @@
           </span>
         </span>
       </label>
+      <button class="langbtn" id="proxyBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="download proxy">
+        <svg class="glob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/>
+          <path d="M6 8.5V14a4 4 0 0 0 4 4h5.5"/><path d="M18 15.5V10a4 4 0 0 0-4-4H8.5"/>
+        </svg>
+        <span class="cv" id="proxyCur"></span>
+      </button>
       <button class="langbtn" id="langBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="language">
         <svg class="glob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
           <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/>
@@ -62,6 +69,11 @@
 <div class="langmenu" id="langMenu" role="menu" aria-label="language">
   <span class="lt" id="langTitle"></span>
   <div id="langItems"></div>
+</div>
+
+<div class="langmenu" id="proxyMenu" role="menu" aria-label="download proxy">
+  <span class="lt" id="proxyTitle"></span>
+  <div id="proxyItems"></div>
 </div>
 
 <!-- ===== stage ===== -->
