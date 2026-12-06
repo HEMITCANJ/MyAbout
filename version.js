@@ -16,6 +16,7 @@ var RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').
 var REPO='https://github.com/HEMITCANJ/ZYBEDOO';
 var RELEASES=REPO+'/releases';
 var API='https://api.github.com/repos/HEMITCANJ/ZYBEDOO/releases?per_page=30&page=';
+var POLL_MS=180000;   // live check every 3 min while the tab is visible
 var ICON='zybedoo-icon.jpg';
 var LANGS=[
   {code:'zh-CN',native:'简体中文',sub:'Chinese (Simplified)'},
@@ -55,6 +56,7 @@ D['zh-CN']={
     errNote:'可以先去 Releases 页面手动查看。', gotoReleases:'前往 Releases',
     refresh:'重新获取', detected:'获取于',
     outOfRange:'没有找到该版本，已为你显示最新版本。',
+    newVer:'检测到新版本：{tag}',
     versionN:'版本 {n}'
   },
   footer:{
@@ -80,6 +82,7 @@ D['zh-TW']={
     errNote:'可以先到 Releases 頁面手動查看。', gotoReleases:'前往 Releases',
     refresh:'重新取得', detected:'取得於',
     outOfRange:'沒有找到該版本，已為你顯示最新版本。',
+    newVer:'偵測到新版本：{tag}',
     versionN:'版本 {n}'
   },
   footer:{
@@ -105,6 +108,7 @@ D['en']={
     errNote:'You can browse the Releases page meanwhile.', gotoReleases:'Go to Releases',
     refresh:'Refresh', detected:'Fetched',
     outOfRange:'That version does not exist — showing the latest one instead.',
+    newVer:'New release detected: {tag}',
     versionN:'Version {n}'
   },
   footer:{
@@ -130,6 +134,7 @@ D['ru']={
     errNote:'Пока можно посмотреть страницу Releases.', gotoReleases:'Перейти к Releases',
     refresh:'Обновить', detected:'Получено',
     outOfRange:'Такой версии нет — показана последняя.',
+    newVer:'Обнаружена новая версия: {tag}',
     versionN:'Версия {n}'
   },
   footer:{
@@ -155,6 +160,7 @@ D['ja']={
     errNote:'Releases ページから確認できます。', gotoReleases:'Releases へ',
     refresh:'再取得', detected:'取得時刻',
     outOfRange:'そのバージョンは見つかりませんでした。最新版を表示します。',
+    newVer:'新しいリリースを検出：{tag}',
     versionN:'バージョン {n}'
   },
   footer:{
@@ -175,6 +181,9 @@ var state={
   warned: false
 };
 if(!D[state.lang]) state.lang='zh-CN';
+
+/* ---------- live polling ---------- */
+var pollTimer=null, failCount=0;
 
 function T(path){
   var node=D[state.lang], seg=path.split('.'), i;
@@ -201,6 +210,14 @@ function fmtTime(s){
   if(isNaN(d.getTime())) return '—';
   var p=function(n){return n<10?'0'+n:''+n;};
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+
+var toastTimer=null;
+function toast(text){
+  var el=$('#toast'); if(!el) return;
+  $('#toastText').textContent=text;
+  el.classList.add('on'); clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ el.classList.remove('on'); },3200);
 }
 
 /* ---------- light markdown for release notes ---------- */
@@ -259,28 +276,36 @@ function toggleTheme(){
 /* ============================================================
    data · fetch all releases, assign publish-order numbers
    ============================================================ */
-function applyCache(cache){
+function applyCache(cache,opts){
+  // a background refresh must never wipe good data with an empty response
+  if((!cache.list||!cache.list.length)&&state.list.length&&opts&&opts.silent) return;
+  var oldMax=state.list.length;
+  var wasLatest=(state.st==='ok'&&state.version===oldMax);
   state.list=cache.list; state.at=cache.at; state.st='ok';
-  resolveVersion(); renderView();
+  if(wasLatest) state.requested=cache.list.length; // viewer of "latest" follows the new release
+  resolveVersion();
+  renderView();
+  startPoll();
 }
-function fetchVersions(force){
+function fetchVersions(force, silent){
   var cache=null;
   try{ cache=JSON.parse(localStorage.getItem('hcj.versions')||'null'); }catch(e){}
   if(!force&&cache&&cache.list&&cache.list.length&&Date.now()-cache.at<10*60*1000){
-    applyCache(cache); return;
+    applyCache(cache);
+    return Promise.resolve();
   }
-  state.st='loading'; renderView();
+  if(!silent){ state.st='loading'; renderView(); }
   var all=[], page=1;
   function next(){
     return fetch(API+page,{headers:{'Accept':'application/vnd.github+json'}})
     .then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.json(); })
     .then(function(list){
       all=all.concat(list||[]);
-      if((list||[]).length>=30&&page<10){ page++; return next(); }
+      if((list||[]).length>=30&&page<20){ page++; return next(); }
       return all;
     });
   }
-  next().then(function(raw){
+  return next().then(function(raw){
     var list=(raw||[]).filter(function(x){return !x.draft;})
       .map(function(rel){
         return {
@@ -295,14 +320,60 @@ function fetchVersions(force){
       .sort(function(a,b){ return new Date(a.at)-new Date(b.at); }); // oldest first → ordinal 1
     var packed={at:Date.now(), list:list};
     try{ localStorage.setItem('hcj.versions',JSON.stringify(packed)); }catch(e){}
-    applyCache(packed);
+    applyCache(packed,{silent:!!silent});
   }).catch(function(){
-    // rate-limited or offline: prefer any stale cache over the error screen
+    // rate-limited or offline: keep the current view when silent (live check), else fall back
+    if(silent&&state.st==='ok') return;
     var stale=null;
     try{ stale=JSON.parse(localStorage.getItem('hcj.versions')||'null'); }catch(e){}
     if(stale&&stale.list&&stale.list.length){ applyCache(stale); return; }
+    if(silent) return;
     state.st='error'; renderView();
   });
+}
+
+/* ---------- live detection: poll page 1, full-refresh on change ---------- */
+function startPoll(){
+  stopPoll();
+  if(state.st!=='ok') return;
+  pollTimer=setInterval(pollCheck,POLL_MS);
+}
+function stopPoll(){
+  if(pollTimer){ clearInterval(pollTimer); pollTimer=null; }
+}
+function pausePolling(ms){
+  stopPoll();
+  setTimeout(function(){ failCount=0; startPoll(); },ms);
+}
+function pollCheck(){
+  if(state.st!=='ok'||document.hidden) return;
+  fetch(API+1,{headers:{'Accept':'application/vnd.github+json'}})
+    .then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.json(); })
+    .then(function(page1){
+      failCount=0;
+      state.at=Date.now();
+      var newest=(page1||[])[0];
+      var cur=state.list[state.list.length-1];
+      if(!newest||!cur){ return; }
+      if(newest.tag_name===cur.tag && (newest.published_at||'')===cur.at){
+        updateDetected();          // nothing new — just refresh the "fetched at" stamp
+        return;
+      }
+      var oldMax=state.list.length;
+      return fetchVersions(true,true).then(function(){
+        if(state.list.length>oldMax){
+          toast(T('ui.newVer').replace('{tag}',state.list[state.list.length-1].tag));
+        }
+      });
+    })
+    .catch(function(){
+      failCount++;
+      if(failCount>=3){ failCount=0; pausePolling(10*60*1000); } // back off when GitHub keeps refusing
+    });
+}
+function updateDetected(){
+  var el=$('#detectedNote');
+  if(el) el.textContent=T('ui.detected')+' '+fmtTime(state.at);
 }
 
 /* resolve ?version=N against the loaded list (1 = first published) */
@@ -375,7 +446,10 @@ function selectorHTML(){
       ' title="'+esc(r.tag||('v'+(i+1)))+'">'+(i+1)+
       ((i+1===max)?'<span class="dot"></span>':'')+'</button>');
   }
-  return '<div class="vsel"><span class="lb">'+esc(u.select)+'</span>'+
+  var jump=(state.version<max)
+    ? '<button type="button" class="vchip vjump" data-v="'+max+'" title="'+esc(state.list[max-1].tag||'')+'">↑ '+esc(u.latest)+'</button>'
+    : '';
+  return '<div class="vsel"><div class="vrow"><span class="lb">'+esc(u.select)+'</span>'+jump+'</div>'+
     '<div class="vchips">'+out.join('')+'</div></div>';
 }
 
@@ -441,7 +515,7 @@ function detailHTML(){
       '<button class="btn small ghost" type="button" data-refresh><span class="lbl">'+IC.refresh+esc(u.refresh)+'</span></button></div>'+
     assets+
     '<div class="vsub"><h3>'+esc(u.notes)+'</h3><span class="sp"></span>'+
-      '<span class="note">'+esc(u.detected)+' '+esc(fmtTime(state.at))+'</span></div>'+
+      '<span class="note" id="detectedNote">'+esc(u.detected)+' '+esc(fmtTime(state.at))+'</span></div>'+
     notes+
   '</div>';
 }
@@ -450,6 +524,12 @@ function renderView(){
   $('#view').innerHTML=heroHTML()+detailHTML();
   var sel=$('#selBox');
   if(sel) sel.innerHTML=selectorHTML();
+  // keep the selected chip centred when there are many versions
+  var c=$('.vchips'), chip=$('.vchip.on');
+  if(c&&chip&&c.scrollWidth>c.clientWidth+4){
+    var cr=c.getBoundingClientRect(), sr=chip.getBoundingClientRect();
+    c.scrollLeft+=(sr.left-cr.left)-(cr.width-sr.width)/2;
+  }
 }
 
 /* ============================================================
@@ -495,7 +575,7 @@ function boot(){
     var chip=e.target.closest('.vchip');
     if(chip){ selectVersion(chip.dataset.v); return; }
     var rf=e.target.closest('[data-refresh]');
-    if(rf){ fetchVersions(true); return; }
+    if(rf){ failCount=0; fetchVersions(true); startPoll(); return; }
     var tg=e.target.closest('#themeToggle')||e.target.closest('.bloom-switch');
     if(tg){ return; } // handled by change listener below
     var lb=e.target.closest('#langBtn');
@@ -514,6 +594,11 @@ function boot(){
   });
   var tgEl=$('#themeToggle');
   if(tgEl) tgEl.addEventListener('change',toggleTheme);
+
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){ stopPoll(); }
+    else if(state.st==='ok'){ pollCheck(); startPoll(); }   // resume immediately when the tab returns
+  });
 }
 
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot);
